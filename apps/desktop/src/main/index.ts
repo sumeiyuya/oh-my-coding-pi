@@ -55,7 +55,7 @@ import type {
   WorkspaceIndexEntry,
   WorkspaceOpenResult,
 } from "@oh-my-coding-pi/shared";
-import { APPROVAL_OPTIONS, APPROVAL_TITLE_PREFIX, UPLOAD_IMAGE_MAX_BYTES, UPLOAD_IMAGE_MAX_COUNT } from "@oh-my-coding-pi/shared";
+import { APPROVAL_OPTIONS, APPROVAL_TITLE_PREFIX, UPLOAD_IMAGE_MAX_BYTES, UPLOAD_IMAGE_MAX_COUNT, normalizeMode } from "@oh-my-coding-pi/shared";
 import { isThinkingLevel } from "@oh-my-coding-pi/shared";
 import { PiSupervisor } from "./supervisor";
 import { SessionRuntime } from "./session-runtime";
@@ -103,6 +103,7 @@ import {
   type RegistryModel,
 } from "./model-registry";
 import { applyAutoTitles, loadSessionMeta, patchSessionMeta, sessionMetaKey } from "./session-meta";
+import { effectivePermission } from "./permission-resolve";
 import { briefTitle, extractUserText, uniqueTitle } from "./session-title";
 import { listWorkspaceDir, readWorkspaceFile, statWorkspacePath } from "./file-service";
 import { discoverKernelSpecs, specCandidates } from "./kernel-specs";
@@ -751,8 +752,8 @@ function permissionModeFor(ctx: { runtimeId?: string; sessionKey?: string }): Pe
   // 查不到就回落默认档——那个会话自己的设置等于没生效。
   const root = resolveSessionWorkspace(file) ?? workspaceRoot;
   if (!root) return appSettings.permissionMode;
-  const override = key ? loadSessionMeta(root).sessions[key]?.permissionMode : undefined;
-  return override ?? appSettings.permissionMode;
+  const meta = key ? loadSessionMeta(root).sessions[key] : undefined;
+  return effectivePermission(meta, appSettings.permissionMode);
 }
 
 /** 当前会话单独设过的权限档；没有 = 跟随应用默认 */
@@ -797,7 +798,8 @@ function broadcastPermission(source: "user" | "session" | "workspace"): void {
  * 切换会话、新建会话、改会话档、改默认档都要调一次——档位必须现取。
  */
 function applyPermissionMode(source: "user" | "session" | "workspace" = "session"): void {
-  policyService?.setMode(sessionPermissionOverride() ?? appSettings.permissionMode);
+  // 会话覆盖 > 创建模式默认 > 应用默认；和真正拦截用的是同一个函数
+  policyService?.setMode(permissionModeFor({ sessionKey: currentSessionFile ?? undefined }));
   broadcastPermission(source);
 }
 
@@ -2731,8 +2733,9 @@ ipcMain.handle("pi:abort", async (_event, runtimeId?: string) => {
   return true;
 });
 
-ipcMain.handle("pi:new-session", async (_event, runtimeId?: string, workspace?: string) => {
+ipcMain.handle("pi:new-session", async (_event, runtimeId?: string, workspace?: string, mode?: string) => {
   invalidateStats();
+  const sessionMode = normalizeMode(mode);
   const wanted = workspace ? resolve(String(workspace)) : workspaceRoot;
   if (!wanted) return false;
   const t = switchTiming.begin("new-session");
@@ -2772,6 +2775,12 @@ ipcMain.handle("pi:new-session", async (_event, runtimeId?: string, workspace?: 
     sessionIndex.invalidate(sessionsDirOf(target.workspace));
     const state = await target.rpc.request({ type: "get_state" }).catch(() => null);
     const file = normalizeSessionFile((state?.data as SessionState | undefined)?.sessionFile);
+    // M0-10：记录创建模式；权限默认由 permissionModeFor 现算，不写成显式覆盖
+    const metaKey = file ? sessionMetaKey(file) : null;
+    if (file && metaKey) {
+      const patched = patchSessionMeta(target.workspace, metaKey, { mode: sessionMode });
+      if (!patched.ok) console.error("[session-meta] 写入创建模式失败：" + patched.error);
+    }
     currentSessionFile = file;
     applyPermissionMode();
     slotPool.bindSession(target.id, file);

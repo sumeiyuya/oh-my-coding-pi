@@ -6,6 +6,8 @@
  * 修改必须同步 docs/scope.md 与 docs/decisions.md。
  */
 
+import type { ModeId } from "./modes.ts";
+
 export const PROTOCOL_VERSION = 1 as const;
 
 /* ------------------------------------------------------------------ */
@@ -1027,8 +1029,10 @@ export interface SessionMetaEntry {
   /** 修改2：置顶；置顶会话排在组内最前 */
   pinned?: boolean;
   lastOpenedAt?: string;
-  /** 这一段会话自己的权限档；缺省 = 跟随应用默认 */
+  /** 这一段会话自己的权限档；缺省 = 跟随创建模式的默认 */
   permissionMode?: PermissionMode;
+  /** 创建这段会话时所在的模式；用于权限默认与筛选，不随切换模式改写 */
+  mode?: ModeId;
 }
 
 export interface SessionMetaResult {
@@ -1043,6 +1047,7 @@ export interface SessionMetaPatch {
   archived?: boolean;
   pinned?: boolean;
   permissionMode?: PermissionMode | null;
+  mode?: ModeId | null;
 }
 
 /** 修改2：最近工作区的会话数/更新时间（只读目录，不解析 JSONL） */
@@ -1370,7 +1375,7 @@ export interface PreloadApi {
   followUp(text: string, runtimeId?: string): Promise<PromptResult>;
   abort(runtimeId?: string): Promise<boolean>;
   restart(): Promise<boolean>;
-  newSession(runtimeId?: string, workspace?: string): Promise<boolean>;
+  newSession(runtimeId?: string, workspace?: string, mode?: string): Promise<boolean>;
   getSessions(runtimeId?: string): Promise<SessionSummary[]>;
   /** 修改 5 · C5：另一个工作区的会话（侧栏展开时拉） */
   listSessionsIn(

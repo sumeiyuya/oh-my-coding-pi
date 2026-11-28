@@ -50,6 +50,7 @@ import { presentAppError, presentModelError } from "./error-view";
 import { applyMention, mentionInsert, mentionQueryParts, parseMention } from "./mention";
 import { TABS_KEY, TABS_MAX, pruneTabs, pushTab, sanitizeTabs } from "./session-tabs";
 import {
+  MODE_PERMISSION,
   UPLOAD_IMAGE_MAX_BYTES,
   UPLOAD_IMAGE_MAX_COUNT,
   UPLOAD_IMAGE_TOTAL_BYTES,
@@ -90,6 +91,12 @@ import type {
 } from "@oh-my-coding-pi/shared";
 
 type UserImage = { id: string; data: string; mimeType: string };
+
+const PERMISSION_SHORT: Record<string, string> = {
+  "deny-risky": "自动拦截",
+  "ask-risky": "请求批准",
+  "allow-all": "完全访问",
+};
 
 type Msg = { id?: string } & (
   | {
@@ -551,10 +558,20 @@ export default function App() {
   /** M0-04：当前模式来自持久化；切换只改 state + 落盘，不碰内核与会话。 */
   const [mode, setMode] = useState<ModeId>(ui.mode);
   const modeUi = MODE_UI[mode];
+  const modeRef = useRef<ModeId>(ui.mode);
   const [dockOpen, setDockOpen] = useState(ui.dockOpen);
+  useEffect(() => {
+    modeRef.current = mode;
+  }, [mode]);
   const changeMode = useCallback((next: ModeId) => {
+    if (modeRef.current === next) return;
+    modeRef.current = next;
     setMode(next);
     saveUiState({ mode: next });
+    // M0-10：明确“只影响新会话”，避免用户以为切模式放宽了当前会话
+    setNotice(
+      `已切换到${MODE_UI[next].label}模式；当前会话权限不变；新会话默认「${PERMISSION_SHORT[MODE_PERMISSION[next]]}」`,
+    );
   }, []);
   const [sessionQuery, setSessionQuery] = useState("");
   /** 文件树：展开的目录（根 "" 总在）、选中的文件；按工作区持久化 */
@@ -1132,7 +1149,7 @@ export default function App() {
           if (intent) {
             newSessionIntent.current = null;
             void (async () => {
-              const ok = await window.api.newSession(activeRuntimeRef.current).catch(() => false);
+              const ok = await window.api.newSession(activeRuntimeRef.current, undefined, mode).catch(() => false);
               if (ok) {
                 setMessages((prev) => [...prev, { kind: "user", text: intent }]);
                 await window.api.prompt(intent).catch(() => undefined);
@@ -2122,7 +2139,7 @@ export default function App() {
 
   async function newSession() {
     if (busy) return;
-    const ok = await window.api.newSession(activeRuntimeRef.current).catch(() => false);
+    const ok = await window.api.newSession(activeRuntimeRef.current, undefined, mode).catch(() => false);
     if (ok) {
       discardPendingText();
       setMessages([]);
@@ -2144,7 +2161,7 @@ export default function App() {
     if (busy) return;
     let ok = false;
     try {
-      ok = await window.api.newSession(undefined, root);
+      ok = await window.api.newSession(undefined, root, mode);
     } catch (error) {
       setNotice(`新建会话失败：${error instanceof Error ? error.message : String(error)}`);
       return;

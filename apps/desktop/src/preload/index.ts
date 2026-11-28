@@ -45,8 +45,8 @@ contextBridge.exposeInMainWorld("api", {
   followUp: (text: string, runtimeId?: string): Promise<PromptResult> => ipcRenderer.invoke("pi:follow-up", text, runtimeId),
   abort: (runtimeId?: string): Promise<boolean> => ipcRenderer.invoke("pi:abort", runtimeId),
   restart: (): Promise<boolean> => ipcRenderer.invoke("pi:restart"),
-  newSession: (runtimeId?: string, workspace?: string): Promise<boolean> =>
-    ipcRenderer.invoke("pi:new-session", runtimeId, workspace),
+  newSession: (runtimeId?: string, workspace?: string, mode?: string): Promise<boolean> =>
+    ipcRenderer.invoke("pi:new-session", runtimeId, workspace, mode),
   getSessions: (runtimeId?: string): Promise<SessionSummary[]> =>
     ipcRenderer.invoke("pi:sessions", runtimeId),
   getSessionMeta: (): Promise<SessionMetaResult> => ipcRenderer.invoke("session-meta:get"),

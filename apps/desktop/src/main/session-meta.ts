@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 
-import type { SessionMetaEntry, SessionMetaResult } from "@oh-my-coding-pi/shared";
+import type { ModeId, SessionMetaEntry, SessionMetaResult } from "@oh-my-coding-pi/shared";
 
 const TITLE_MAX = 80;
 
@@ -42,12 +42,21 @@ function entryOf(raw: unknown): SessionMetaEntry | null {
     entry.permissionMode = obj.permissionMode;
   }
   if (
+    obj.mode === "research" ||
+    obj.mode === "developer" ||
+    obj.mode === "office" ||
+    obj.mode === "creative"
+  ) {
+    entry.mode = obj.mode;
+  }
+  if (
     !entry.title &&
     !entry.renamed &&
     !entry.archived &&
     !entry.pinned &&
     !entry.lastOpenedAt &&
-    !entry.permissionMode
+    !entry.permissionMode &&
+    !entry.mode
   ) {
     return null;
   }
@@ -98,6 +107,7 @@ export function patchSessionMeta(
     pinned?: boolean;
     lastOpenedAt?: string;
     permissionMode?: SessionMetaEntry["permissionMode"] | null;
+    mode?: ModeId | null;
   },
 ): { ok: boolean; error?: string } {
   const key = sessionMetaKey(sessionFile);
@@ -126,6 +136,14 @@ export function patchSessionMeta(
     if (mode === "deny-risky" || mode === "ask-risky" || mode === "allow-all") next.permissionMode = mode;
     else delete next.permissionMode;
   }
+  if ("mode" in patch) {
+    const mode = patch.mode;
+    if (mode === null) delete next.mode;
+    else if (mode === "research" || mode === "developer" || mode === "office" || mode === "creative") {
+      next.mode = mode;
+    }
+    // 其它值：视为无效输入，保留原值（不要因一次坏 patch 丢掉创建模式）
+  }
   const sessions = { ...loaded.sessions };
   if (
     !next.title &&
@@ -133,7 +151,8 @@ export function patchSessionMeta(
     !next.archived &&
     !next.pinned &&
     !next.lastOpenedAt &&
-    !next.permissionMode
+    !next.permissionMode &&
+    !next.mode
   ) {
     delete sessions[key];
   }
