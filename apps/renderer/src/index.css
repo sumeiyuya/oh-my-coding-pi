@@ -10,6 +10,7 @@
   --text: #dbe4f0;
   --muted: #7f8da3;
   --accent: #3b82f6;
+  --on-accent: #ffffff;
   --green: #22c55e;
   --amber: #f59e0b;
   --red: #ef4444;
@@ -20,6 +21,7 @@
   --chip: #243553;
   --code-bg: #0b1220;
   --focus: #2c4a7a;
+  --focus-ring: #93b4f7;
   --bar: rgba(17, 26, 43, 0.9);
   --notice-bg: #0e1b2e;
   --link: #93c5fd;
@@ -44,12 +46,14 @@
   --line: #dde3ec;
   --text: #1f2937;
   --muted: #5f6876;
+  --on-accent: #ffffff;
   --side: #eef1f6;
   --side-2: #e6ecfa;
   --hover: #e2e8f2;
   --chip: #c3cfe2;
   --code-bg: #f3f5f9;
   --focus: #2563eb;
+  --focus-ring: #2563eb;
   --bar: rgba(255, 255, 255, 0.9);
   --notice-bg: #eaf1fd;
   --link: #1d4ed8;
@@ -93,6 +97,143 @@
 :root[data-theme="light"] .system,
 :root[data-theme="light"] .nb-error {
   color: #b91c1c;
+}
+
+/* ===========================================================================
+   M0-05：四套模式令牌。
+   只在 <html data-mode="..."> 时生效；默认 :root 仍是旧深色，M0-06 才应用属性。
+   —— 模式色只在令牌块里出现，组件层继续用 var()。
+   =========================================================================== */
+:root[data-mode="research"] {
+  color-scheme: light;
+  --bg: #f6f8f6;
+  --panel: #ffffff;
+  --line: #dce5de;
+  --text: #16211d;
+  --muted: #5f6f67;
+  --accent: #0e7c66;
+  --on-accent: #ffffff;
+  --green: #15803d;
+  --amber: #b45309;
+  --red: #b91c1c;
+  --side: #eef2ef;
+  --side-2: #e2ebe5;
+  --hover: #e8f0ea;
+  --chip: #d6e4db;
+  --code-bg: #f1f6f3;
+  --focus: #2c6a5b;
+  --focus-ring: #2c6a5b;
+  --bar: rgba(246, 248, 246, .92);
+  --notice-bg: #eaf3ef;
+  --link: #0e6e5a;
+  --code-text: #33443d;
+  --ok-text: #15803d;
+  --danger-text: #b91c1c;
+  --warn-text: #b45309;
+  --u-cell-0: #e9f0eb;
+  --u-cell-1: #cbe2d7;
+  --u-cell-2: #8fc7b3;
+  --u-cell-3: #4fa88a;
+  --u-cell-4: #0e7c66;
+}
+
+:root[data-mode="developer"] {
+  color-scheme: dark;
+  --bg: #0b0d11;
+  --panel: #12171e;
+  --line: #202834;
+  --text: #d7dee8;
+  --muted: #7c8898;
+  --accent: #58a6ff;
+  --on-accent: #08111c;
+  --green: #3fb950;
+  --amber: #d29922;
+  --red: #f85149;
+  --side: #0e1218;
+  --side-2: #18212c;
+  --hover: #151c25;
+  --chip: #22303f;
+  --code-bg: #07090c;
+  --focus: #2f6fb8;
+  --focus-ring: #79b8ff;
+  --bar: rgba(10, 13, 18, .92);
+  --notice-bg: #101a26;
+  --link: #79b8ff;
+  --code-text: #a9b7c8;
+  --ok-text: #56d364;
+  --danger-text: #f85149;
+  --warn-text: #d29922;
+  --u-cell-0: #161f2a;
+  --u-cell-1: #1d3a5c;
+  --u-cell-2: #24527f;
+  --u-cell-3: #2f6fa8;
+  --u-cell-4: #4f93cf;
+}
+
+:root[data-mode="office"] {
+  color-scheme: light;
+  --bg: #f7f5f0;
+  --panel: #ffffff;
+  --line: #e7e1d4;
+  --text: #221f1a;
+  --muted: #6e6759;
+  --accent: #2f4b7c;
+  --on-accent: #ffffff;
+  --green: #2f6b4f;
+  --amber: #a96a2b;
+  --red: #a5443b;
+  --side: #f2efe7;
+  --side-2: #e9e3d6;
+  --hover: #efeae0;
+  --chip: #ddd5c4;
+  --code-bg: #fbf9f4;
+  --focus: #2f4b7c;
+  --focus-ring: #2f4b7c;
+  --bar: rgba(247, 245, 240, .92);
+  --notice-bg: #eef1f6;
+  --link: #2a5a9a;
+  --code-text: #4a4436;
+  --ok-text: #2f6b4f;
+  --danger-text: #a5443b;
+  --warn-text: #a96a2b;
+  --u-cell-0: #efeae0;
+  --u-cell-1: #d8e1ec;
+  --u-cell-2: #afc3dc;
+  --u-cell-3: #7c9cc4;
+  --u-cell-4: #2f4b7c;
+}
+
+:root[data-mode="creative"] {
+  color-scheme: dark;
+  --bg: #171219;
+  --panel: #211926;
+  --line: #332739;
+  --text: #f3ebf3;
+  --muted: #a192a8;
+  --accent: #ff7a59;
+  --on-accent: #1a0e12;
+  --green: #7ed9a7;
+  --amber: #e7b04b;
+  --red: #f87171;
+  --side: #1a141f;
+  --side-2: #2a2030;
+  --hover: #241c2a;
+  --chip: #3a2c42;
+  --code-bg: #151019;
+  --focus: #b5644c;
+  --focus-ring: #c4a1ff;
+  --bar: rgba(23, 18, 25, .92);
+  --notice-bg: #2a1f2e;
+  --link: #c4a1ff;
+  --code-text: #c9b9ce;
+  --ok-text: #7ed9a7;
+  --danger-text: #f87171;
+  --warn-text: #e7b04b;
+  --u-cell-0: #241c2a;
+  --u-cell-1: #3a2b45;
+  --u-cell-2: #5a3e63;
+  --u-cell-3: #8a5d82;
+  --u-cell-4: #c4a1ff;
 }
 
 html,
@@ -543,7 +684,7 @@ body {
 }
 
 .sash:focus-visible {
-  outline: 2px solid #93b4f7;
+  outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
 
@@ -590,8 +731,8 @@ body.sash-dragging {
 }
 
 .side-search:focus {
-  outline: 2px solid #bfdbfe;
-  border-color: #60a5fa;
+  outline: 2px solid var(--focus-ring);
+  border-color: var(--focus);
 }
 
 .side-group {
@@ -3781,7 +3922,7 @@ body.sash-dragging {
   border: 0;
   border-radius: 8px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent, #fff);
   padding: 7px 10px;
   font-size: 12.5px;
   font-weight: 600;
@@ -4074,7 +4215,7 @@ body.sash-dragging {
 }
 .session-more:focus-visible {
   opacity: 1;
-  outline: 2px solid #93b4f7;
+  outline: 2px solid var(--focus-ring);
   outline-offset: -1px;
 }
 
