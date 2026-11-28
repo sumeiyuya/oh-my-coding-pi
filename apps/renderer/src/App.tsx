@@ -547,19 +547,18 @@ export default function App() {
   const [workspace, setWorkspace] = useState<WorkspaceInfo | null>(null);
   const [view, setView] = useState<"chat" | "route">("chat");
   const [overlay, setOverlay] = useState<"permissions" | "skills" | "settings" | null>(null);
-  const [theme, setTheme] = useState<"dark" | "light">(() => {
-    try {
-      return localStorage.getItem("omcp.theme") === "light" ? "light" : "dark";
-    } catch {
-      return "dark";
-    }
-  });
   /** 右坞开/合是自己的偏好（无布局模式后不再靠“选模式”顺带打开），随 ui-state 落盘 */
   const [ui, setUi] = useState(loadUiState);
-  /** M0-03：当前模式；M0-04 再持久化。切换只改 state，不碰内核与会话。 */
-  const [mode, setMode] = useState<ModeId>("research");
+  /** M0-04：经典主题从 ui-state 迁移读入；App 不再直接读写 omcp.theme */
+  const [theme, setTheme] = useState<"dark" | "light">(ui.legacyTheme);
+  /** M0-04：当前模式来自持久化；切换只改 state + 落盘，不碰内核与会话。 */
+  const [mode, setMode] = useState<ModeId>(ui.mode);
   const modeUi = MODE_UI[mode];
   const [dockOpen, setDockOpen] = useState(ui.dockOpen);
+  const changeMode = useCallback((next: ModeId) => {
+    setMode(next);
+    saveUiState({ mode: next });
+  }, []);
   const [sessionQuery, setSessionQuery] = useState("");
   /** 文件树：展开的目录（根 "" 总在）、选中的文件；按工作区持久化 */
   const [expandedDirs, setExpandedDirs] = useState<Set<string>>(() => new Set([""]));
@@ -1346,11 +1345,8 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    try {
-      localStorage.setItem("omcp.theme", theme);
-    } catch {
-      // 写不进去就只影响下次启动的默认值
-    }
+    // M0-04：旧 omcp.theme 已迁移到 omcp.global.legacy-theme；这里只写新键
+    saveUiState({ legacyTheme: theme });
   }, [theme]);
 
   useEffect(() => {
@@ -2520,7 +2516,7 @@ export default function App() {
       const next = modeFromShortcut(e.key, e);
       if (next) {
         e.preventDefault();
-        setMode(next);
+        changeMode(next);
       }
     };
     const onAlt = (e: globalThis.KeyboardEvent) => {
@@ -2553,7 +2549,7 @@ export default function App() {
           <strong>oh my coding pi</strong>
           <span className="tag">v{__APP_VERSION__}</span>
         </div>
-        <ModeSwitcher value={mode} onChange={setMode} />
+        <ModeSwitcher value={mode} onChange={changeMode} />
         <button className="side-new" onClick={() => void newSession()} disabled={busy}>
           ＋ 新建任务
         </button>

@@ -9,9 +9,18 @@
  *   旧键 `omcp.global.layout-mode` 只在第一次读取时用来换算开合，随后删除。
  */
 
+import { normalizeMode, type ModeId } from "@oh-my-coding-pi/shared";
+
 export type DockTab = "files" | "notebook" | "artifacts" | "run";
 
+/** 0.8.x 的“经典深色/浅色”过渡开关；0.8.2 随模式令牌切换后移除。 */
+export type LegacyTheme = "dark" | "light";
+
 export interface UiState {
+  /** 当前模式；切换器写入，刷新后保持 */
+  mode: ModeId;
+  /** 0.8.x 兼容的经典主题；M0-06 消费，0.8.2 移除 */
+  legacyTheme: LegacyTheme;
   sidebarWidth: number;
   dockWidth: number;
   dockTab: DockTab;
@@ -32,6 +41,8 @@ export const UI_LIMITS = {
 } as const;
 
 export const UI_DEFAULTS: UiState = {
+  mode: "research",
+  legacyTheme: "dark",
   sidebarWidth: 280,
   dockWidth: 320,
   dockTab: "files",
@@ -42,6 +53,8 @@ export const UI_DEFAULTS: UiState = {
 };
 
 const KEYS = {
+  mode: "omcp.global.mode",
+  legacyTheme: "omcp.global.legacy-theme",
   sidebarWidth: "omcp.global.sidebar-width",
   dockWidth: "omcp.global.dock-width",
   dockTab: "omcp.global.dock-tab",
@@ -56,6 +69,9 @@ const LEGACY_SIDEBAR_COLLAPSED = "omcp.global.sidebar-collapsed";
 
 /** 旧版布局模式；只读一次，读完即删 */
 const LEGACY_LAYOUT_KEY = "omcp.global.layout-mode";
+
+/** 旧版主题键；迁移到 KEYS.legacyTheme 后删除，App 不再写回 */
+const LEGACY_THEME_KEY = "omcp.theme";
 
 const TABS: DockTab[] = ["files", "notebook", "artifacts", "run"];
 
@@ -97,11 +113,42 @@ function readBool(key: string, fallback: boolean): boolean {
   }
 }
 
+/**
+ * 旧主题键只读一次：
+ * - 新键有效 → 用新键，顺手删旧键；
+ * - 新键无效/缺失 → 用旧键（若有效），删旧键；无效新键也清掉，避免下次覆盖；
+ * - 都没有 → 默认 dark。
+ */
+function readLegacyTheme(): LegacyTheme {
+  try {
+    const current = localStorage.getItem(KEYS.legacyTheme);
+    if (current === "light" || current === "dark") {
+      if (localStorage.getItem(LEGACY_THEME_KEY) !== null) localStorage.removeItem(LEGACY_THEME_KEY);
+      return current;
+    }
+    if (current !== null) localStorage.removeItem(KEYS.legacyTheme);
+
+    const old = localStorage.getItem(LEGACY_THEME_KEY);
+    if (old === "light" || old === "dark") {
+      // 迁移即落新键：即使 App 在 effect 之前退出，下次也不会丢偏好
+      localStorage.setItem(KEYS.legacyTheme, old);
+      localStorage.removeItem(LEGACY_THEME_KEY);
+      return old;
+    }
+    if (old !== null) localStorage.removeItem(LEGACY_THEME_KEY);
+    return UI_DEFAULTS.legacyTheme;
+  } catch {
+    return UI_DEFAULTS.legacyTheme;
+  }
+}
+
 export function loadUiState(): UiState {
   let dockTab: DockTab = UI_DEFAULTS.dockTab;
+  let mode: ModeId = UI_DEFAULTS.mode;
   // 旧模式的语义只保留“开/合”这一半：尺寸本来就是分开存的，不需要重算
   let legacyDockOpen: boolean | null = null;
   try {
+    mode = normalizeMode(localStorage.getItem(KEYS.mode));
     const rawTab = localStorage.getItem(KEYS.dockTab) as DockTab | null;
     if (rawTab && TABS.includes(rawTab)) dockTab = rawTab;
     const legacy = localStorage.getItem(LEGACY_LAYOUT_KEY);
@@ -114,6 +161,8 @@ export function loadUiState(): UiState {
     // 读不到就用默认
   }
   return {
+    mode,
+    legacyTheme: readLegacyTheme(),
     sidebarWidth: clampWidth("sidebar", readNumber(KEYS.sidebarWidth, UI_DEFAULTS.sidebarWidth)),
     dockWidth: clampWidth("dock", readNumber(KEYS.dockWidth, UI_DEFAULTS.dockWidth)),
     dockTab,
@@ -126,6 +175,10 @@ export function loadUiState(): UiState {
 
 export function saveUiState(patch: Partial<UiState>): void {
   try {
+    if (patch.mode !== undefined) localStorage.setItem(KEYS.mode, normalizeMode(patch.mode));
+    if (patch.legacyTheme === "dark" || patch.legacyTheme === "light") {
+      localStorage.setItem(KEYS.legacyTheme, patch.legacyTheme);
+    }
     if (patch.sidebarWidth !== undefined) {
       localStorage.setItem(KEYS.sidebarWidth, String(clampWidth("sidebar", patch.sidebarWidth)));
     }

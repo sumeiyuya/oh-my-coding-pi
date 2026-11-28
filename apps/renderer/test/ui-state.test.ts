@@ -146,3 +146,70 @@ test("修改五续：默认都不折叠（首次打开两段都是展开的）",
   assert.deepEqual(loadUiState().collapsedSections, []);
   assert.deepEqual(loadUiState().collapsedWorkspaces, [], "两条折叠轨互不污染");
 });
+
+/* ---------------------------------------------------------------- M0-04 */
+
+test("M0-04：默认模式是 research", () => {
+  freshStorage();
+  assert.equal(loadUiState().mode, "research");
+  assert.equal(UI_DEFAULTS.mode, "research");
+});
+
+test("M0-04：mode 可保存/读回，非法值回落 research", () => {
+  const s = freshStorage();
+  saveUiState({ mode: "developer" });
+  assert.equal(s.getItem("omcp.global.mode"), "developer");
+  assert.equal(loadUiState().mode, "developer");
+
+  s.setItem("omcp.global.mode", "unknown");
+  assert.equal(loadUiState().mode, "research");
+  s.setItem("omcp.global.mode", "Research");
+  assert.equal(loadUiState().mode, "research");
+});
+
+test("M0-04：旧 omcp.theme 只迁移一次，读完即删", () => {
+  const s = freshStorage();
+  s.setItem("omcp.theme", "light");
+  const ui = loadUiState();
+  assert.equal(ui.legacyTheme, "light");
+  assert.equal(s.getItem("omcp.theme"), null);
+  assert.equal(s.getItem("omcp.global.legacy-theme"), "light", "迁移时写入新键");
+
+  // 第二次读取仍然记得
+  assert.equal(loadUiState().legacyTheme, "light");
+});
+
+test("M0-04：新主题键优先，并顺手清掉旧键", () => {
+  const s = freshStorage();
+  s.setItem("omcp.global.legacy-theme", "light");
+  s.setItem("omcp.theme", "dark");
+  assert.equal(loadUiState().legacyTheme, "light");
+  assert.equal(s.getItem("omcp.theme"), null);
+});
+
+test("M0-04：新主题键损坏时回落旧键，并清掉损坏值", () => {
+  const s = freshStorage();
+  s.setItem("omcp.global.legacy-theme", "system");
+  s.setItem("omcp.theme", "light");
+  assert.equal(loadUiState().legacyTheme, "light");
+  assert.equal(s.getItem("omcp.global.legacy-theme"), "light");
+  assert.equal(s.getItem("omcp.theme"), null);
+});
+
+test("M0-04：新旧主题都无效时默认 dark", () => {
+  const s = freshStorage();
+  s.setItem("omcp.global.legacy-theme", "system");
+  s.setItem("omcp.theme", "neon");
+  assert.equal(loadUiState().legacyTheme, "dark");
+  assert.equal(s.getItem("omcp.theme"), null);
+});
+
+test("M0-04：saveUiState 只写新主题键，不复活旧键", () => {
+  const s = freshStorage();
+  s.setItem("omcp.theme", "light");
+  loadUiState();
+  saveUiState({ legacyTheme: "dark" });
+  assert.equal(s.getItem("omcp.global.legacy-theme"), "dark");
+  assert.equal(s.getItem("omcp.theme"), null);
+  assert.equal(loadUiState().legacyTheme, "dark");
+});
