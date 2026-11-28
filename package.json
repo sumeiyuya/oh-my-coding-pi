@@ -29,7 +29,9 @@
     "ci": "powershell -ExecutionPolicy Bypass -File scripts/ci.ps1",
     "fetch:pi": "node scripts/fetch-pi.mjs",
     "license:scan": "node scripts/license-scan.mjs",
-    "smoke:modes": "node scripts/smoke-modes.mjs"
+    "smoke:modes": "node scripts/smoke-modes.mjs",
+    "visual:modes": "node scripts/visual-modes.mjs",
+    "visual:diff": "python scripts/visual-diff.py"
   },
   "piVersion": "1.5.2"
 }

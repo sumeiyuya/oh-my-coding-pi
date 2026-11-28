@@ -91,3 +91,37 @@ S5 无法在无模型凭据的隔离 profile 里制造，发版前用有效模�
 - S5 未覆盖运行中队列。
 - 未做真机安装包冒烟（开发版 + CDP）。
 - `error-view.test.ts` 是本轮补注册，之前不在 CI 列表。
+
+---
+
+## 6. 视觉回归（M0-13）
+
+脚本：
+
+- `scripts/visual-modes.mjs`：连接已启动的应用（建议端口 9334 + 独立 profile），
+  截 4 模式 × 2 尺寸到 `results/reports/20-四模式实施计划/screenshots/visual/`，
+  并写 `manifest.json`（尺寸/模式/sha256）。
+- `scripts/visual-diff.py`：与基线逐像素比较；默认 `Δ>12` 记为差异，
+  差异像素 `>0.5%` 判失败；diff 掩码输出到 `visual/diff/`。
+
+命令：
+
+```bash
+# 启动 visual profile
+cd apps/desktop
+./node_modules/electron/dist/electron.exe . --remote-debugging-port=9334 \
+  --user-data-dir=D:/desktop/coding/oh-my-coding-pi/sandbox/omcp-visual-profile
+
+# 截图
+pnpm visual:modes
+
+# 与基线比较
+pnpm visual:diff -- ../results/reports/20-四模式实施计划/screenshots/visual-baseline \
+  ../results/reports/20-四模式实施计划/screenshots/visual
+```
+
+当前基线：`screenshots/visual-baseline/`；当前截图：`screenshots/visual/`。
+首次验收时两次运行逐像素差异为 0；之后任何 UI 改动都应先跑 diff，再决定是否更新基线。
+
+1280×800 下主区约 680px，状态栏改为不换行 + 横向滚动（隐藏滚动条），
+避免底栏被撑成两行；这是 M0-13 的视觉修正。

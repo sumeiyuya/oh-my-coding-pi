@@ -758,6 +758,18 @@ body.sash-dragging {
 
 .sb-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 
+/* M0-13：1280 宽时主区只有 ~680px，状态栏不换行、横向滚动，避免把底栏撑成两行 */
+@media (max-width: 1400px) {
+  .statusbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 8px;
+    padding: 4px 10px;
+  }
+  .statusbar::-webkit-scrollbar { display: none; }
+}
+
 .sb-item .dot {
   width: 6px;
   height: 6px;
