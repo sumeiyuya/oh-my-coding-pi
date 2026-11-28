@@ -8,7 +8,9 @@ import ThinkingPicker from "./ThinkingPicker";
 import FileTree from "./FileTree";
 import LangBadge from "./LangBadge";
 import Sash from "./Sash";
-import { MODE_UI, type ModeUi } from "./modes/registry";
+import { MODE_UI } from "./modes/registry";
+import ModeSwitcher from "./modes/ModeSwitcher";
+import { modeFromShortcut } from "./modes/keyboard";
 import RightDock from "./RightDock";
 import ArtifactsPane from "./ArtifactsPane";
 import QueueBar from "./QueueBar";
@@ -58,6 +60,7 @@ import type {
   ContentBlock,
   PiEvent,
   ModelInfo,
+  ModeId,
   PiStreamItem,
   PolicyInfo,
   SessionMetaEntry,
@@ -184,9 +187,6 @@ const OVERLAY_TITLE = {
   skills: "技能",
   settings: "设置",
 } as const;
-
-/** M0-02：先把 registry 接到壳层；M0-03 起换成当前 mode。 */
-const DEFAULT_MODE_UI: ModeUi = MODE_UI.research;
 
 const DOCK_LABEL: Record<DockTab, string> = {
   files: "文件",
@@ -556,6 +556,9 @@ export default function App() {
   });
   /** 右坞开/合是自己的偏好（无布局模式后不再靠“选模式”顺带打开），随 ui-state 落盘 */
   const [ui, setUi] = useState(loadUiState);
+  /** M0-03：当前模式；M0-04 再持久化。切换只改 state，不碰内核与会话。 */
+  const [mode, setMode] = useState<ModeId>("research");
+  const modeUi = MODE_UI[mode];
   const [dockOpen, setDockOpen] = useState(ui.dockOpen);
   const [sessionQuery, setSessionQuery] = useState("");
   /** 文件树：展开的目录（根 "" 总在）、选中的文件；按工作区持久化 */
@@ -2502,15 +2505,22 @@ export default function App() {
     requestAnimationFrame(() => dockSwitchRef.current?.focus());
   };
 
-  /** 快捷键：Ctrl+J 右坞 / Ctrl+Alt+1..4 右坞面板（Ctrl+1..4、Ctrl+B 空置） */
+  /** 快捷键：Ctrl/⌘+1..4 切换模式 / Ctrl+J 右坞 / Ctrl+Alt+1..4 右坞面板 */
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (!e.ctrlKey || e.altKey || e.metaKey) return;
+      const mod = e.ctrlKey || e.metaKey;
+      if (!mod || e.altKey) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
       if (e.key === "j" || e.key === "J") {
         e.preventDefault();
         toggleDock();
+        return;
+      }
+      const next = modeFromShortcut(e.key, e);
+      if (next) {
+        e.preventDefault();
+        setMode(next);
       }
     };
     const onAlt = (e: globalThis.KeyboardEvent) => {
@@ -2535,8 +2545,7 @@ export default function App() {
       style={{
         ["--side-w" as string]: `${ui.sidebarWidth}px`,
         ["--dock-w" as string]: `${ui.dockWidth}px`,
-        // M0-06 会把这里换成当前模式的 accent；先暴露令牌，避免改动 CSS 时再找入口
-        ["--mode-accent" as string]: DEFAULT_MODE_UI.accent,
+        ["--mode-accent" as string]: modeUi.accent,
       }}
     >
       <aside className="sidebar">
@@ -2544,6 +2553,7 @@ export default function App() {
           <strong>oh my coding pi</strong>
           <span className="tag">v{__APP_VERSION__}</span>
         </div>
+        <ModeSwitcher value={mode} onChange={setMode} />
         <button className="side-new" onClick={() => void newSession()} disabled={busy}>
           ＋ 新建任务
         </button>
