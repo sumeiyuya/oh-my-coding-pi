@@ -28,11 +28,11 @@ const UPDATE_HINT: Record<UpdateErrorKind, string> = {
 };
 
 export default function Settings({
-  theme,
-  onThemeChange,
+  themeMode,
+  onThemeModeChange,
 }: {
-  theme: "dark" | "light";
-  onThemeChange: (theme: "dark" | "light") => void;
+  themeMode: "auto" | "dark" | "light";
+  onThemeModeChange: (theme: "auto" | "dark" | "light") => void;
 }) {
   const [settings, setSettings] = useState<AppSettingsDetail | null>(null);
   const [draft, setDraft] = useState<Draft>({});
@@ -148,25 +148,33 @@ export default function Settings({
           <span className="seg" role="group" aria-label="界面颜色">
             <button
               type="button"
-              className={theme === "dark" ? "on" : ""}
-              aria-pressed={theme === "dark"}
-              onClick={() => onThemeChange("dark")}
+              className={themeMode === "auto" ? "on" : ""}
+              aria-pressed={themeMode === "auto"}
+              onClick={() => onThemeModeChange("auto")}
             >
-              深色
+              跟随模式
             </button>
             <button
               type="button"
-              className={theme === "light" ? "on" : ""}
-              aria-pressed={theme === "light"}
-              onClick={() => onThemeChange("light")}
+              className={themeMode === "dark" ? "on" : ""}
+              aria-pressed={themeMode === "dark"}
+              onClick={() => onThemeModeChange("dark")}
             >
-              浅色
+              经典深色
+            </button>
+            <button
+              type="button"
+              className={themeMode === "light" ? "on" : ""}
+              aria-pressed={themeMode === "light"}
+              onClick={() => onThemeModeChange("light")}
+            >
+              经典浅色
             </button>
           </span>
         </div>
         <div className="perm-row">
           <span />
-          <span className="perm-note">切换立即生效，并记住到下次启动（原来在顶栏的按钮已移到这里）。</span>
+          <span className="perm-note">跟随模式由当前模式决定明暗；经典深/浅色是 0.8.x 的过渡选项，0.8.2 移除。</span>
         </div>
       </section>
 

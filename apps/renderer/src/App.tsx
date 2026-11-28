@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import Notebook from "./Notebook";
 import Permissions from "./Permissions";
 import Settings from "./Settings";
@@ -11,6 +11,7 @@ import Sash from "./Sash";
 import { MODE_UI } from "./modes/registry";
 import ModeSwitcher from "./modes/ModeSwitcher";
 import { modeFromShortcut } from "./modes/keyboard";
+import { modeAttributes } from "./modes/theme";
 import RightDock from "./RightDock";
 import ArtifactsPane from "./ArtifactsPane";
 import QueueBar from "./QueueBar";
@@ -22,6 +23,7 @@ import {
   loadUiState,
   saveUiState,
   type DockTab,
+  type ThemeMode,
 } from "./ui-state";
 import ProviderSetupDialog from "./ProviderSetupDialog";
 import ContextMeter from "./ContextMeter";
@@ -549,8 +551,8 @@ export default function App() {
   const [overlay, setOverlay] = useState<"permissions" | "skills" | "settings" | null>(null);
   /** 右坞开/合是自己的偏好（无布局模式后不再靠“选模式”顺带打开），随 ui-state 落盘 */
   const [ui, setUi] = useState(loadUiState);
-  /** M0-04：经典主题从 ui-state 迁移读入；App 不再直接读写 omcp.theme */
-  const [theme, setTheme] = useState<"dark" | "light">(ui.legacyTheme);
+  /** M0-06：auto 跟随模式；dark/light 为经典主题过渡 */
+  const [themeMode, setThemeMode] = useState<ThemeMode>(ui.themeMode);
   /** M0-04：当前模式来自持久化；切换只改 state + 落盘，不碰内核与会话。 */
   const [mode, setMode] = useState<ModeId>(ui.mode);
   const modeUi = MODE_UI[mode];
@@ -1343,11 +1345,15 @@ export default function App() {
     };
   }, [refreshSessions, refreshSession, refreshStats, refreshState, refreshTree, refreshBudget, refreshWorkspace, queueAssistantText, discardPendingText]);
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    // M0-04：旧 omcp.theme 已迁移到 omcp.global.legacy-theme；这里只写新键
-    saveUiState({ legacyTheme: theme });
-  }, [theme]);
+  // 用 layout effect：首帧之前就把 data-mode 写上，避免启动闪一下旧深色
+  useLayoutEffect(() => {
+    const attrs = modeAttributes(mode, themeMode);
+    const root = document.documentElement;
+    root.dataset.mode = attrs.mode;
+    if (attrs.theme) root.dataset.theme = attrs.theme;
+    else delete root.dataset.theme;
+    saveUiState({ themeMode });
+  }, [mode, themeMode]);
 
   useEffect(() => {
     if (!overlay) return;
@@ -3669,7 +3675,7 @@ export default function App() {
               {policy?.mode === "readonly" && <ReadonlyBanner />}
               {overlay === "permissions" && <Permissions />}
               {overlay === "skills" && <Skills />}
-              {overlay === "settings" && <Settings theme={theme} onThemeChange={setTheme} />}
+              {overlay === "settings" && <Settings themeMode={themeMode} onThemeModeChange={setThemeMode} />}
             </div>
           </div>
         </div>

@@ -13,14 +13,14 @@ import { normalizeMode, type ModeId } from "@oh-my-coding-pi/shared";
 
 export type DockTab = "files" | "notebook" | "artifacts" | "run";
 
-/** 0.8.x 的“经典深色/浅色”过渡开关；0.8.2 随模式令牌切换后移除。 */
-export type LegacyTheme = "dark" | "light";
+/** 跟随模式 / 经典深色 / 经典浅色；0.8.2 移除经典两档。 */
+export type ThemeMode = "auto" | "dark" | "light";
 
 export interface UiState {
   /** 当前模式；切换器写入，刷新后保持 */
   mode: ModeId;
-  /** 0.8.x 兼容的经典主题；M0-06 消费，0.8.2 移除 */
-  legacyTheme: LegacyTheme;
+  /** 跟随模式（默认）或经典深/浅色；M0-06 应用，0.8.2 移除经典两档 */
+  themeMode: ThemeMode;
   sidebarWidth: number;
   dockWidth: number;
   dockTab: DockTab;
@@ -42,7 +42,7 @@ export const UI_LIMITS = {
 
 export const UI_DEFAULTS: UiState = {
   mode: "research",
-  legacyTheme: "dark",
+  themeMode: "auto",
   sidebarWidth: 280,
   dockWidth: 320,
   dockTab: "files",
@@ -54,7 +54,7 @@ export const UI_DEFAULTS: UiState = {
 
 const KEYS = {
   mode: "omcp.global.mode",
-  legacyTheme: "omcp.global.legacy-theme",
+  themeMode: "omcp.global.theme-mode",
   sidebarWidth: "omcp.global.sidebar-width",
   dockWidth: "omcp.global.dock-width",
   dockTab: "omcp.global.dock-tab",
@@ -70,7 +70,7 @@ const LEGACY_SIDEBAR_COLLAPSED = "omcp.global.sidebar-collapsed";
 /** 旧版布局模式；只读一次，读完即删 */
 const LEGACY_LAYOUT_KEY = "omcp.global.layout-mode";
 
-/** 旧版主题键；迁移到 KEYS.legacyTheme 后删除，App 不再写回 */
+/** 旧版主题键：只读一次用于清理，不再决定默认（默认跟随模式） */
 const LEGACY_THEME_KEY = "omcp.theme";
 
 const TABS: DockTab[] = ["files", "notebook", "artifacts", "run"];
@@ -113,32 +113,29 @@ function readBool(key: string, fallback: boolean): boolean {
   }
 }
 
+function validThemeMode(value: string | null): value is ThemeMode {
+  return value === "auto" || value === "dark" || value === "light";
+}
+
 /**
- * 旧主题键只读一次：
- * - 新键有效 → 用新键，顺手删旧键；
- * - 新键无效/缺失 → 用旧键（若有效），删旧键；无效新键也清掉，避免下次覆盖；
- * - 都没有 → 默认 dark。
+ * 主题模式：
+ * - 新键有效 → 用新键，顺手删旧 `omcp.theme`；
+ * - 否则一律回到 auto（跟随模式），并清掉旧键与无效新键。
+ *
+ * 旧主题不再作为默认：0.8.0 起外观由模式决定；经典深/浅色是显式选择。
  */
-function readLegacyTheme(): LegacyTheme {
+function readThemeMode(): ThemeMode {
   try {
-    const current = localStorage.getItem(KEYS.legacyTheme);
-    if (current === "light" || current === "dark") {
+    const current = localStorage.getItem(KEYS.themeMode);
+    if (validThemeMode(current)) {
       if (localStorage.getItem(LEGACY_THEME_KEY) !== null) localStorage.removeItem(LEGACY_THEME_KEY);
       return current;
     }
-    if (current !== null) localStorage.removeItem(KEYS.legacyTheme);
-
-    const old = localStorage.getItem(LEGACY_THEME_KEY);
-    if (old === "light" || old === "dark") {
-      // 迁移即落新键：即使 App 在 effect 之前退出，下次也不会丢偏好
-      localStorage.setItem(KEYS.legacyTheme, old);
-      localStorage.removeItem(LEGACY_THEME_KEY);
-      return old;
-    }
-    if (old !== null) localStorage.removeItem(LEGACY_THEME_KEY);
-    return UI_DEFAULTS.legacyTheme;
+    if (current !== null) localStorage.removeItem(KEYS.themeMode);
+    if (localStorage.getItem(LEGACY_THEME_KEY) !== null) localStorage.removeItem(LEGACY_THEME_KEY);
+    return UI_DEFAULTS.themeMode;
   } catch {
-    return UI_DEFAULTS.legacyTheme;
+    return UI_DEFAULTS.themeMode;
   }
 }
 
@@ -162,7 +159,7 @@ export function loadUiState(): UiState {
   }
   return {
     mode,
-    legacyTheme: readLegacyTheme(),
+    themeMode: readThemeMode(),
     sidebarWidth: clampWidth("sidebar", readNumber(KEYS.sidebarWidth, UI_DEFAULTS.sidebarWidth)),
     dockWidth: clampWidth("dock", readNumber(KEYS.dockWidth, UI_DEFAULTS.dockWidth)),
     dockTab,
@@ -176,8 +173,8 @@ export function loadUiState(): UiState {
 export function saveUiState(patch: Partial<UiState>): void {
   try {
     if (patch.mode !== undefined) localStorage.setItem(KEYS.mode, normalizeMode(patch.mode));
-    if (patch.legacyTheme === "dark" || patch.legacyTheme === "light") {
-      localStorage.setItem(KEYS.legacyTheme, patch.legacyTheme);
+    if (patch.themeMode === "auto" || patch.themeMode === "dark" || patch.themeMode === "light") {
+      localStorage.setItem(KEYS.themeMode, patch.themeMode);
     }
     if (patch.sidebarWidth !== undefined) {
       localStorage.setItem(KEYS.sidebarWidth, String(clampWidth("sidebar", patch.sidebarWidth)));
