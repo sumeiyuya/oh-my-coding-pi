@@ -1,0 +1,93 @@
+# 模式系统测试计划（M0）
+
+- 版本：M0 模式基座（目标 0.8.0）
+- 日期：2026-11-28
+- 范围：M0-01 ~ M0-11 的模式类型、registry、令牌、切换器、右坞、chips、权限默认、首次提示
+- 状态：单元与 GUI 冒烟已跑；S5 运行态队列需人工补测
+
+---
+
+## 1. 单元与静态检查
+
+CI 入口：`scripts/ci.ps1`。截至本计划，测试文件 **60 个**，全部注册，**495 pass / 0 fail**。
+
+| 测试文件 | 覆盖 |
+|---|---|
+| `packages/shared/test/modes.test.ts` | 四模式 ID、默认权限、非法值回落、协议版本 |
+| `apps/renderer/test/mode-registry.test.ts` | label/en/accent/dockTabs/chips/skillPack；四套差异 |
+| `apps/renderer/test/mode-shortcuts.test.ts` | Ctrl/⌘+1..4；方向键/Home/End；Alt/越界拒绝 |
+| `apps/renderer/test/mode-tokens.test.ts` | 四个 data-mode 块、23 个令牌、accent 对齐、明暗声明 |
+| `apps/renderer/test/theme-mode.test.ts` | auto → data-mode；classic → data-theme |
+| `apps/renderer/test/dock-panels.test.ts` | 核心页签顺序、未知回落、未来面板文案 |
+| `apps/renderer/test/ui-state.test.ts` | mode/themeMode 持久化、旧键清理、dock 页签回落、首次提示状态 |
+| `apps/desktop/test/permission-resolve.test.ts` | 覆盖 > 模式默认 > 应用默认 |
+| `apps/desktop/test/session-meta.test.ts` | mode 写入/读回/非法保留/null 删除 |
+| `apps/renderer/test/error-view.test.ts` | 本轮补注册（此前遗漏） |
+
+运行：
+
+```bash
+pnpm typecheck
+node --test <file>
+powershell -ExecutionPolicy Bypass -File scripts/ci.ps1
+```
+
+---
+
+## 2. GUI 冒烟
+
+脚本：`scripts/smoke-modes.mjs`，根命令 `pnpm smoke:modes`。
+
+启动隔离 profile（不要用真实 userData）：
+
+```bash
+cd apps/desktop
+./node_modules/electron/dist/electron.exe . --remote-debugging-port=9333 \
+  --user-data-dir=D:/desktop/coding/oh-my-coding-pi/sandbox/omcp-smoke-profile
+```
+
+| 步骤 | 检查 | 最近结果 |
+|---|---|---|
+| S0 | `data-mode` 已应用 | PASS |
+| S1 | 四模式点击：属性/选中态/chips/无刷新 | PASS ×4 |
+| S2 | session key / slot / state 不变 | PASS |
+| S3 | Python 变量跨切换保留（内核未重启） | PASS |
+| S4 | `scrollTop` 跨切换保持（空会话注入内容） | PASS |
+| S5 | busy 会话 + 队列保持 | **SKIP**（隔离 profile 无有效模型） |
+| S6 | 无 `pageerror` | PASS |
+
+最近一次：`pass=9 skip=1 fail=0`，日志 `results/reports/20-四模式实施计划/logs/mode-smoke.log`。
+
+---
+
+## 3. G0 前必须人工补测
+
+S5 无法在无模型凭据的隔离 profile 里制造，发版前用有效模型跑一遍：
+
+1. 新建会话，发一条耗时任务（例如让模型分多轮数数/写长文）。
+2. 运行中依次切换四个模式。
+3. 确认：
+   - 会话仍在跑（状态点 / 停止按钮）；
+   - 切回后输出未丢；
+   - 向忙碌会话发一句，确认进入队列；
+   - 队列在切换模式后仍存在；
+   - 内核变量不丢。
+4. 有真实长转写后，再跑一次 S4（不注入内容）。
+
+---
+
+## 4. 视觉与发布
+
+- 四模式截图：1600×1000；至少两张 1280×800（M0-13）。
+- 检查：侧栏/顶栏/右坞/输入区/状态栏在四套令牌下无不可读文字、无破边框。
+- 经典深色/浅色：设置里切换后重启，仍保持。
+- 权限：新模式建会话 → effective 符合 `MODE_PERMISSION`；已有会话切模式不变；显式覆盖仍优先。
+
+---
+
+## 5. 已知边界
+
+- S4 使用注入内容；真实长转写未覆盖。
+- S5 未覆盖运行中队列。
+- 未做真机安装包冒烟（开发版 + CDP）。
+- `error-view.test.ts` 是本轮补注册，之前不在 CI 列表。
