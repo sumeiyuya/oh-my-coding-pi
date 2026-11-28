@@ -12,10 +12,23 @@ Windows 桌面科研分析工具：**pi** 负责模型、工具循环、会话�
 
 ## 版本
 
-- 当前版本：**0.7.1**（2026-11-24）
-- 发布说明：[`docs/release-notes-0.7.1.md`](docs/release-notes-0.6.11.md) · 变更日志：[`CHANGELOG.md`](CHANGELOG.md)
-- 安装包：[GitHub Release v0.7.1](https://github.com/sumeiyuya/oh-my-coding-pi/releases/tag/v0.6.11)
+- 当前版本：**0.8.0**（2026-11-28）
+- 发布说明：[`docs/release-notes-0.8.0.md`](docs/release-notes-0.8.0.md) · 变更日志：[`CHANGELOG.md`](CHANGELOG.md)
+- 安装包：0.8.0 为本地构建（`apps/desktop/release/`）；GitHub Release 待推送
 - 平台：Windows 10/11 x64（按当前用户安装，不需要管理员）
+
+## 四种模式
+
+0.8.0 起，界面分为科研 / 开发 / 办公 / 创作四种模式。模式只改变默认值：外观、默认右坞、输入区 chips、新会话的权限默认；**不切换已有会话，也不改变当前会话权限**。
+
+| 模式 | 默认右坞 | 输入区 chips | 新会话默认权限 |
+|---|---|---|---|
+| 科研 | 文件 / 笔记本 / 产物 / 运行 | py / R / 数据 / 引用 / 出图 | 自动拦截 |
+| 开发 | 文件 / 运行 / 产物 / 笔记本 | @文件 / 终端 / 运行 / 测试 | 请求批准 |
+| 办公 | 文件 / 产物 / 运行 / 笔记本 | 文档 / 表格 / 邮件 / 语音 | 自动拦截 |
+| 创作 | 产物 / 文件 / 笔记本 / 运行 | 图片 / 画布 / 语音 / 引用 | 自动拦截 |
+
+切换：左栏四格，或 `Ctrl/⌘ + 1..4`；首次说明可在「设置 → 外观」重置。细节见 [`docs/modes.md`](docs/modes.md)。
 
 ## 能做什么
 
@@ -36,6 +49,8 @@ Windows 桌面科研分析工具：**pi** 负责模型、工具循环、会话�
 0.6.11 在 0.6.10 的多 runtime 基础上补齐**长期开着的可用性**：默认最多 2 个活跃 runtime，后台空闲 30 分钟停 pi、标签保留，切回自动 resume；标签栏显示挂起状态与“N 运行 / M 标签”，设置页可调上限与回收时间。另含审批来源标签与按 runtime 导出审计。细节见发布说明。
 
 ## 安装
+
+> 0.8.0 为本地构建：安装包在 `apps/desktop/release-0.8.0/`，尚未上传 GitHub。下面的下载链接与命令是 0.6.11 的历史说明，待 Release 推送后更新。
 
 1. 从 [Release v0.6.11](https://github.com/sumeiyuya/oh-my-coding-pi/releases/tag/v0.6.11) 下载 `oh.my.coding.pi.Setup.0.6.11.exe` 与 `SHA256SUMS.txt`。
 2. 双击安装；默认装到 `%LOCALAPPDATA%\Programs\oh my coding pi\`。
