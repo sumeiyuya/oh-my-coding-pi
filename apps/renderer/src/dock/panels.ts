@@ -1,0 +1,39 @@
+import { CORE_DOCK_PANEL_IDS, type DockPanelId } from "../ui-state.ts";
+
+/** 右坞面板的显示元数据；面板组件本身仍由 App 传入，注册表只决定顺序与文案。 */
+export interface DockPanelDef {
+  id: DockPanelId;
+  label: string;
+  hint: string;
+}
+
+/**
+ * 全部已命名面板。M0-07 只有前四个有组件；
+ * data/terminal/… 是 M1–M4 的占位，先把文案和顺序定下来。
+ */
+export const DOCK_PANEL_DEFS: Record<string, DockPanelDef> = {
+  files: { id: "files", label: "文件", hint: "浏览工作区（只读）" },
+  notebook: { id: "notebook", label: "笔记本", hint: "Python / R 单元格" },
+  artifacts: { id: "artifacts", label: "产物", hint: "账本 + figures/ 与 results/" },
+  run: { id: "run", label: "运行", hint: "内核、方案门与本次会话" },
+  data: { id: "data", label: "数据", hint: "数据预览与列统计（M1）" },
+  terminal: { id: "terminal", label: "终端", hint: "只读运行日志（M2）" },
+  changes: { id: "changes", label: "变更", hint: "工作树与 diff（M2）" },
+  docs: { id: "docs", label: "文档", hint: "最近文档与模板（M3）" },
+  tasks: { id: "tasks", label: "任务", hint: "待办与截止（M3）" },
+  canvas: { id: "canvas", label: "画布", hint: "一页画布（M4）" },
+  assets: { id: "assets", label: "素材", hint: "素材库与色板（M4）" },
+};
+
+/** M0-07 的默认页签顺序；M0-07 之后由模式 registry 决定子集。 */
+export const CORE_DOCK_TABS: DockPanelDef[] = CORE_DOCK_PANEL_IDS.map(
+  (id) => DOCK_PANEL_DEFS[id]!,
+);
+
+export function dockPanelLabel(id: DockPanelId): string {
+  return DOCK_PANEL_DEFS[id]?.label ?? "文件";
+}
+
+export function dockPanelHint(id: DockPanelId): string {
+  return DOCK_PANEL_DEFS[id]?.hint ?? "浏览工作区（只读）";
+}

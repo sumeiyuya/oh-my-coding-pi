@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { DockTab } from "./ui-state";
+import type { DockPanelId } from "./ui-state";
+import { CORE_DOCK_TABS, type DockPanelDef } from "./dock/panels";
 
 /**
  * 右坞（修改3，参照 DAWN）：
@@ -8,13 +9,6 @@ import type { DockTab } from "./ui-state";
  * - 面板只藏不卸，笔记本只能存在一份。
  */
 
-const TABS: Array<{ id: DockTab; label: string; hint: string }> = [
-  { id: "files", label: "文件", hint: "浏览工作区（只读）" },
-  { id: "notebook", label: "笔记本", hint: "Python / R 单元格" },
-  { id: "artifacts", label: "产物", hint: "账本 + figures/ 与 results/" },
-  { id: "run", label: "运行", hint: "内核、方案门与本次会话" },
-];
-
 export default function RightDock({
   open,
   tab,
@@ -22,25 +16,26 @@ export default function RightDock({
   onClose,
   onResetWidth,
   counts,
-  files,
-  notebook,
-  artifacts,
-  run,
+  panels,
+  tabs: tabsProp,
 }: {
   open: boolean;
-  tab: DockTab;
-  onTab: (tab: DockTab) => void;
+  tab: DockPanelId;
+  onTab: (tab: DockPanelId) => void;
   onClose: () => void;
   onResetWidth: () => void;
   /** 可选：标签上的数量（例如「产物 54」） */
-  counts?: Partial<Record<DockTab, number>>;
-  files: ReactNode;
-  notebook: ReactNode;
-  artifacts: ReactNode;
-  run: ReactNode;
+  counts?: Partial<Record<DockPanelId, number>>;
+  /** 已实现的面板；未实现的 ID 不渲染 */
+  panels: Partial<Record<DockPanelId, ReactNode>>;
+  /** 模式可传自己的页签子集；缺省用 M0-07 的四个核心页 */
+  tabs?: DockPanelDef[];
 }) {
   const [menu, setMenu] = useState(false);
   const moreRef = useRef<HTMLButtonElement>(null);
+  const tabs = tabsProp ?? CORE_DOCK_TABS;
+  // 未知或未实现的面板回落文件；保证 tab 与渲染内容一致
+  const active = tabs.some((t) => t.id === tab) ? tab : "files";
 
   useEffect(() => {
     if (!open) setMenu(false);
@@ -75,13 +70,13 @@ export default function RightDock({
     >
       <div className="dock-head">
         <div className="dock-tabs" role="tablist" aria-label="工作坞面板">
-          {TABS.map((t) => (
+          {tabs.map((t) => (
             <button
               key={t.id}
               role="tab"
-              aria-selected={tab === t.id}
+              aria-selected={active === t.id}
               title={t.hint}
-              className={tab === t.id ? "active" : ""}
+              className={active === t.id ? "active" : ""}
               onClick={() => onTab(t.id)}
             >
               {t.label}
@@ -132,18 +127,15 @@ export default function RightDock({
           )}
         </div>
       </div>
-      <div className="dock-body" style={{ display: tab === "files" ? undefined : "none" }}>
-        {files}
-      </div>
-      <div className="dock-body" style={{ display: tab === "artifacts" ? undefined : "none" }}>
-        {artifacts}
-      </div>
-      <div className="dock-body" style={{ display: tab === "run" ? undefined : "none" }}>
-        {run}
-      </div>
-      <div className="dock-body dock-nb" style={{ display: tab === "notebook" ? undefined : "none" }}>
-        {notebook}
-      </div>
+      {CORE_DOCK_TABS.map((t) => (
+        <div
+          key={t.id}
+          className={`dock-body${t.id === "notebook" ? " dock-nb" : ""}`}
+          style={{ display: active === t.id ? undefined : "none" }}
+        >
+          {panels[t.id]}
+        </div>
+      ))}
     </aside>
   );
 }

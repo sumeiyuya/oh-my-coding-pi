@@ -11,7 +11,19 @@
 
 import { normalizeMode, type ModeId } from "@oh-my-coding-pi/shared";
 
-export type DockTab = "files" | "notebook" | "artifacts" | "run";
+/**
+ * 已实现的右坞面板。M1–M4 加 data/terminal/docs/canvas 时，把 ID 追加到这里；
+ * 类型放宽到 string，便于 M0-07 先把接线泛化，未实现的值在读取时回落 files。
+ */
+export const CORE_DOCK_PANEL_IDS = ["files", "notebook", "artifacts", "run"] as const;
+
+export type DockPanelId = (typeof CORE_DOCK_PANEL_IDS)[number] | (string & {});
+
+export function normalizeDockPanel(value: unknown): DockPanelId {
+  return typeof value === "string" && (CORE_DOCK_PANEL_IDS as readonly string[]).includes(value)
+    ? value
+    : "files";
+}
 
 /** 跟随模式 / 经典深色 / 经典浅色；0.8.2 移除经典两档。 */
 export type ThemeMode = "auto" | "dark" | "light";
@@ -23,7 +35,7 @@ export interface UiState {
   themeMode: ThemeMode;
   sidebarWidth: number;
   dockWidth: number;
-  dockTab: DockTab;
+  dockTab: DockPanelId;
   dockOpen: boolean;
   /** 最近工作区分组里展开了哪些（绝对路径） */
   expandedWorkspaces: string[];
@@ -73,7 +85,7 @@ const LEGACY_LAYOUT_KEY = "omcp.global.layout-mode";
 /** 旧版主题键：只读一次用于清理，不再决定默认（默认跟随模式） */
 const LEGACY_THEME_KEY = "omcp.theme";
 
-const TABS: DockTab[] = ["files", "notebook", "artifacts", "run"];
+
 
 export function clampWidth(which: "sidebar" | "dock", value: number): number {
   const { min, max } = UI_LIMITS[which];
@@ -140,14 +152,14 @@ function readThemeMode(): ThemeMode {
 }
 
 export function loadUiState(): UiState {
-  let dockTab: DockTab = UI_DEFAULTS.dockTab;
+  let dockTab: DockPanelId = UI_DEFAULTS.dockTab;
   let mode: ModeId = UI_DEFAULTS.mode;
   // 旧模式的语义只保留“开/合”这一半：尺寸本来就是分开存的，不需要重算
   let legacyDockOpen: boolean | null = null;
   try {
     mode = normalizeMode(localStorage.getItem(KEYS.mode));
-    const rawTab = localStorage.getItem(KEYS.dockTab) as DockTab | null;
-    if (rawTab && TABS.includes(rawTab)) dockTab = rawTab;
+    const rawTab = localStorage.getItem(KEYS.dockTab);
+    if (rawTab) dockTab = normalizeDockPanel(rawTab);
     const legacy = localStorage.getItem(LEGACY_LAYOUT_KEY);
     if (legacy !== null) {
       if (localStorage.getItem(KEYS.dockOpen) === null) legacyDockOpen = legacy !== "focus";
@@ -182,7 +194,7 @@ export function saveUiState(patch: Partial<UiState>): void {
     if (patch.dockWidth !== undefined) {
       localStorage.setItem(KEYS.dockWidth, String(clampWidth("dock", patch.dockWidth)));
     }
-    if (patch.dockTab !== undefined) localStorage.setItem(KEYS.dockTab, patch.dockTab);
+    if (patch.dockTab !== undefined) localStorage.setItem(KEYS.dockTab, normalizeDockPanel(patch.dockTab));
     if (patch.dockOpen !== undefined) localStorage.setItem(KEYS.dockOpen, patch.dockOpen ? "1" : "0");
     if (patch.expandedWorkspaces !== undefined) {
       localStorage.setItem(KEYS.expandedWorkspaces, JSON.stringify(patch.expandedWorkspaces));

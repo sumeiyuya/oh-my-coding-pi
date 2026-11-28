@@ -1,6 +1,6 @@
 import type { ModeId } from "@oh-my-coding-pi/shared";
 
-import type { DockTab } from "../ui-state";
+import type { DockPanelId } from "../ui-state";
 
 /**
  * 渲染层模式注册表（M0-02）。
@@ -30,7 +30,7 @@ export interface ModeUi {
   accent: string;
   icon: ModeIcon;
   /** 当前模式默认右坞页签（顺序即默认优先级） */
-  dockTabs: DockTab[];
+  dockTabs: DockPanelId[];
   /** 输入区快捷入口；M0-08 才接行为 */
   chips: ComposerChip[];
   /**

@@ -13,16 +13,18 @@ import ModeSwitcher from "./modes/ModeSwitcher";
 import { modeFromShortcut } from "./modes/keyboard";
 import { modeAttributes } from "./modes/theme";
 import RightDock from "./RightDock";
+import { dockPanelLabel } from "./dock/panels";
 import ArtifactsPane from "./ArtifactsPane";
 import QueueBar from "./QueueBar";
 import { EMPTY_QUEUE, flattenQueue, joinTakeBack, planRedirect, removeQueuedMessages, type QueueSnapshot } from "./queue";
 import StatusBar from "./StatusBar";
 import {
+  CORE_DOCK_PANEL_IDS,
   UI_LIMITS,
   clampWidth,
   loadUiState,
   saveUiState,
-  type DockTab,
+  type DockPanelId,
   type ThemeMode,
 } from "./ui-state";
 import ProviderSetupDialog from "./ProviderSetupDialog";
@@ -189,13 +191,6 @@ const OVERLAY_TITLE = {
   skills: "技能",
   settings: "设置",
 } as const;
-
-const DOCK_LABEL: Record<DockTab, string> = {
-  files: "文件",
-  notebook: "笔记本",
-  artifacts: "产物",
-  run: "运行",
-};
 
 function ReadonlyBanner() {
   return (
@@ -2436,7 +2431,7 @@ export default function App() {
     void send(busy ? (redirect ? "steer" : "followUp") : "prompt");
   }
 
-  const setDockTab = (tab: DockTab) => {
+  const setDockTab = (tab: DockPanelId) => {
     setUi((cur) => (cur.dockTab === tab ? cur : { ...cur, dockTab: tab }));
     saveUiState({ dockTab: tab });
   };
@@ -2530,8 +2525,8 @@ export default function App() {
       const idx = Number(e.key);
       if (!Number.isInteger(idx) || idx < 1 || idx > 4) return;
       e.preventDefault();
-      const tab: DockTab = (["files", "notebook", "artifacts", "run"] as DockTab[])[idx - 1]!;
-      setDockTab(tab);
+      const tab = CORE_DOCK_PANEL_IDS[idx - 1];
+      if (tab) setDockTab(tab);
     };
     window.addEventListener("keydown", onAlt);
     window.addEventListener("keydown", onKey);
@@ -3095,7 +3090,7 @@ export default function App() {
               aria-controls="right-dock"
               title="显示或收起右侧工作坞（Ctrl+J）"
             >
-              {dockOpen ? `面板：${DOCK_LABEL[ui.dockTab]}` : "面板"}
+              {dockOpen ? `面板：${dockPanelLabel(ui.dockTab)}` : "面板"}
             </button>
           </div>
         </header>
@@ -3594,7 +3589,7 @@ export default function App() {
           setUi((cur) => ({ ...cur, dockWidth: 320 }));
           saveUiState({ dockWidth: 320 });
         }}
-        files={(
+        panels={{ files: (
           <div className="dock-files">
             {previewLoading && <div className="dock-empty">读取文件…</div>}
             {workspace?.root ? (
@@ -3635,25 +3630,26 @@ export default function App() {
             )}
             <div className="dock-note">只读。不列 .git、node_modules、.omcp。</div>
           </div>
-        )}
-        artifacts={(
+        ),
+        artifacts: (
           <ArtifactsPane
             active={dockOpen && ui.dockTab === "artifacts"}
             onReveal={revealInTree}
           />
-        )}
-        run={(
-              <div className="dock-run">
-                <div className="kernel-line">
-                  <LangBadge lang="python" /> Python 内核
-                </div>
-                <div className="kernel-line">
-                  <LangBadge lang="r" /> R 内核
-                </div>
-                <div className="dock-note">内核与方案门（只读）。首次运行代码时内核才会启动。</div>
-              </div>
-        )}
-        notebook={<Notebook />}
+        ),
+        run: (
+          <div className="dock-run">
+            <div className="kernel-line">
+              <LangBadge lang="python" /> Python 内核
+            </div>
+            <div className="kernel-line">
+              <LangBadge lang="r" /> R 内核
+            </div>
+            <div className="dock-note">内核与方案门（只读）。首次运行代码时内核才会启动。</div>
+          </div>
+        ),
+        notebook: <Notebook />,
+        }}
       />
       {overlay && (
         <div className="overlay-backdrop" onClick={() => setOverlay(null)}>

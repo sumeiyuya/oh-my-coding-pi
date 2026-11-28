@@ -208,3 +208,24 @@ test("M0-06：saveUiState 写新主题键，不复活旧键", () => {
   assert.equal(s.getItem("omcp.theme"), null);
   assert.equal(loadUiState().themeMode, "light");
 });
+
+/* ---------------------------------------------------------------- M0-07 */
+
+test("M0-07：旧右坞页签值仍可读，未知值回落 files", () => {
+  const s = freshStorage();
+  for (const tab of ["notebook", "artifacts", "run"]) {
+    s.setItem("omcp.global.dock-tab", tab);
+    assert.equal(loadUiState().dockTab, tab);
+  }
+  s.setItem("omcp.global.dock-tab", "unknown-panel");
+  assert.equal(loadUiState().dockTab, "files");
+  s.setItem("omcp.global.dock-tab", "");
+  assert.equal(loadUiState().dockTab, "files");
+});
+
+test("M0-07：保存未知页签时按 files 落盘", () => {
+  const s = freshStorage();
+  saveUiState({ dockTab: "data" });
+  assert.equal(s.getItem("omcp.global.dock-tab"), "files");
+  assert.equal(loadUiState().dockTab, "files");
+});
