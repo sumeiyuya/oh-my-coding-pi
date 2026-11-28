@@ -3455,6 +3455,13 @@ export default function App() {
               )}
             </div>
           )}
+          <div className="mode-chips" role="group" aria-label={`${modeUi.label}模式快捷入口`}>
+            {modeUi.chips.map((chip) => (
+              <span className="mode-chip" key={chip.id} title={chip.label}>
+                {chip.label}
+              </span>
+            ))}
+          </div>
           <div className="composer-input">
             <UploadMenu onPick={(kind) => void pickUpload(kind)} disabled={!workspace} />
             <textarea

@@ -1749,8 +1749,38 @@ body.sash-dragging {
    否则自动排布会把 .composer-input 挤进 auto 那一列（窄条），发送按钮掉到下一行 */
 .composer > .attach-row,
 .composer > .submit-state,
-.composer > .queue-bar {
+.composer > .queue-bar,
+.composer > .mode-chips {
   grid-column: 1 / -1;
+}
+
+/* M0-08：模式快捷入口（本轮只展示，不接行为） */
+.mode-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+.mode-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.mode-chip::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--mode-accent);
+  opacity: .75;
 }
 
 .send-group {

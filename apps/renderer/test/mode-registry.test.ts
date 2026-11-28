@@ -63,3 +63,12 @@ test("skillPack 预留 ID，且按模式分隔", () => {
   assert.equal(MODE_UI.research.skillPack, "builtin/research");
   assert.equal(getModeUi("creative"), MODE_UI.creative);
 });
+
+test("四套输入区 chips 各不相同，且每套 3–5 个", () => {
+  const signatures = MODE_UI_ORDER.map((id) => MODE_UI[id].chips.map((c) => c.label).join("|"));
+  assert.equal(new Set(signatures).size, 4);
+  for (const id of MODE_UI_ORDER) {
+    const n = MODE_UI[id].chips.length;
+    assert.ok(n >= 3 && n <= 5, `${id} chips=${n}`);
+  }
+});
