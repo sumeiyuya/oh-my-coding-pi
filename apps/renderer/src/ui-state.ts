@@ -33,6 +33,8 @@ export interface UiState {
   mode: ModeId;
   /** 跟随模式（默认）或经典深/浅色；M0-06 应用，0.8.2 移除经典两档 */
   themeMode: ThemeMode;
+  /** 是否已经看过首次切换说明（M0-11） */
+  modeIntroSeen: boolean;
   sidebarWidth: number;
   dockWidth: number;
   dockTab: DockPanelId;
@@ -55,6 +57,7 @@ export const UI_LIMITS = {
 export const UI_DEFAULTS: UiState = {
   mode: "research",
   themeMode: "auto",
+  modeIntroSeen: false,
   sidebarWidth: 280,
   dockWidth: 320,
   dockTab: "files",
@@ -67,6 +70,7 @@ export const UI_DEFAULTS: UiState = {
 const KEYS = {
   mode: "omcp.global.mode",
   themeMode: "omcp.global.theme-mode",
+  modeIntroSeen: "omcp.global.mode-intro-seen",
   sidebarWidth: "omcp.global.sidebar-width",
   dockWidth: "omcp.global.dock-width",
   dockTab: "omcp.global.dock-tab",
@@ -172,6 +176,7 @@ export function loadUiState(): UiState {
   return {
     mode,
     themeMode: readThemeMode(),
+    modeIntroSeen: readBool(KEYS.modeIntroSeen, UI_DEFAULTS.modeIntroSeen),
     sidebarWidth: clampWidth("sidebar", readNumber(KEYS.sidebarWidth, UI_DEFAULTS.sidebarWidth)),
     dockWidth: clampWidth("dock", readNumber(KEYS.dockWidth, UI_DEFAULTS.dockWidth)),
     dockTab,
@@ -187,6 +192,9 @@ export function saveUiState(patch: Partial<UiState>): void {
     if (patch.mode !== undefined) localStorage.setItem(KEYS.mode, normalizeMode(patch.mode));
     if (patch.themeMode === "auto" || patch.themeMode === "dark" || patch.themeMode === "light") {
       localStorage.setItem(KEYS.themeMode, patch.themeMode);
+    }
+    if (patch.modeIntroSeen !== undefined) {
+      localStorage.setItem(KEYS.modeIntroSeen, patch.modeIntroSeen ? "1" : "0");
     }
     if (patch.sidebarWidth !== undefined) {
       localStorage.setItem(KEYS.sidebarWidth, String(clampWidth("sidebar", patch.sidebarWidth)));

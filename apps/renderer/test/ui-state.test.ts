@@ -229,3 +229,22 @@ test("M0-07：保存未知页签时按 files 落盘", () => {
   assert.equal(s.getItem("omcp.global.dock-tab"), "files");
   assert.equal(loadUiState().dockTab, "files");
 });
+
+/* ---------------------------------------------------------------- M0-11 */
+
+test("M0-11：首次切换提示默认未看过，可保存/读回", () => {
+  const s = freshStorage();
+  assert.equal(loadUiState().modeIntroSeen, false);
+  saveUiState({ modeIntroSeen: true });
+  assert.equal(s.getItem("omcp.global.mode-intro-seen"), "1");
+  assert.equal(loadUiState().modeIntroSeen, true);
+  saveUiState({ modeIntroSeen: false });
+  assert.equal(s.getItem("omcp.global.mode-intro-seen"), "0");
+  assert.equal(loadUiState().modeIntroSeen, false);
+});
+
+test("M0-11：坏值按未看过处理", () => {
+  const s = freshStorage();
+  s.setItem("omcp.global.mode-intro-seen", "yes");
+  assert.equal(loadUiState().modeIntroSeen, false);
+});

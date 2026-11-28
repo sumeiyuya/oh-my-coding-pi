@@ -30,9 +30,11 @@ const UPDATE_HINT: Record<UpdateErrorKind, string> = {
 export default function Settings({
   themeMode,
   onThemeModeChange,
+  onResetModeIntro,
 }: {
   themeMode: "auto" | "dark" | "light";
   onThemeModeChange: (theme: "auto" | "dark" | "light") => void;
+  onResetModeIntro: () => void;
 }) {
   const [settings, setSettings] = useState<AppSettingsDetail | null>(null);
   const [draft, setDraft] = useState<Draft>({});
@@ -175,6 +177,17 @@ export default function Settings({
         <div className="perm-row">
           <span />
           <span className="perm-note">跟随模式由当前模式决定明暗；经典深/浅色是 0.8.x 的过渡选项，0.8.2 移除。</span>
+        </div>
+        <div className="perm-row">
+          <span>模式提示</span>
+          <span>
+            <button type="button" className="mini" onClick={onResetModeIntro}>
+              重置首次切换提示
+            </button>
+            <span className="perm-note" style={{ marginLeft: 8 }}>
+              下次切换模式时会重新说明一次
+            </span>
+          </span>
         </div>
       </section>
 

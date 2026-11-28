@@ -559,6 +559,7 @@ export default function App() {
   const [mode, setMode] = useState<ModeId>(ui.mode);
   const modeUi = MODE_UI[mode];
   const modeRef = useRef<ModeId>(ui.mode);
+  const modeIntroSeenRef = useRef(ui.modeIntroSeen);
   const [dockOpen, setDockOpen] = useState(ui.dockOpen);
   useEffect(() => {
     modeRef.current = mode;
@@ -569,9 +570,22 @@ export default function App() {
     setMode(next);
     saveUiState({ mode: next });
     // M0-10：明确“只影响新会话”，避免用户以为切模式放宽了当前会话
-    setNotice(
-      `已切换到${MODE_UI[next].label}模式；当前会话权限不变；新会话默认「${PERMISSION_SHORT[MODE_PERMISSION[next]]}」`,
-    );
+    if (!modeIntroSeenRef.current) {
+      modeIntroSeenRef.current = true;
+      saveUiState({ modeIntroSeen: true });
+      setNotice(
+        `模式只改默认能力与界面：不切换已有会话，也不改当前权限；新会话按${MODE_UI[next].label}模式默认。`,
+      );
+    } else {
+      setNotice(
+        `已切换到${MODE_UI[next].label}模式；当前会话权限不变；新会话默认「${PERMISSION_SHORT[MODE_PERMISSION[next]]}」`,
+      );
+    }
+  }, []);
+  const resetModeIntro = useCallback(() => {
+    modeIntroSeenRef.current = false;
+    saveUiState({ modeIntroSeen: false });
+    setNotice("已重置模式提示；下次切换模式会再说明一次");
   }, []);
   const [sessionQuery, setSessionQuery] = useState("");
   /** 文件树：展开的目录（根 "" 总在）、选中的文件；按工作区持久化 */
@@ -3695,7 +3709,7 @@ export default function App() {
               {policy?.mode === "readonly" && <ReadonlyBanner />}
               {overlay === "permissions" && <Permissions />}
               {overlay === "skills" && <Skills />}
-              {overlay === "settings" && <Settings themeMode={themeMode} onThemeModeChange={setThemeMode} />}
+              {overlay === "settings" && <Settings themeMode={themeMode} onThemeModeChange={setThemeMode} onResetModeIntro={resetModeIntro} />}
             </div>
           </div>
         </div>
