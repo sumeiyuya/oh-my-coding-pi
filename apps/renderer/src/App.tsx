@@ -8,6 +8,7 @@ import ThinkingPicker from "./ThinkingPicker";
 import FileTree from "./FileTree";
 import LangBadge from "./LangBadge";
 import Sash from "./Sash";
+import { MODE_UI, type ModeUi } from "./modes/registry";
 import RightDock from "./RightDock";
 import ArtifactsPane from "./ArtifactsPane";
 import QueueBar from "./QueueBar";
@@ -183,6 +184,9 @@ const OVERLAY_TITLE = {
   skills: "技能",
   settings: "设置",
 } as const;
+
+/** M0-02：先把 registry 接到壳层；M0-03 起换成当前 mode。 */
+const DEFAULT_MODE_UI: ModeUi = MODE_UI.research;
 
 const DOCK_LABEL: Record<DockTab, string> = {
   files: "文件",
@@ -2531,6 +2535,8 @@ export default function App() {
       style={{
         ["--side-w" as string]: `${ui.sidebarWidth}px`,
         ["--dock-w" as string]: `${ui.dockWidth}px`,
+        // M0-06 会把这里换成当前模式的 accent；先暴露令牌，避免改动 CSS 时再找入口
+        ["--mode-accent" as string]: DEFAULT_MODE_UI.accent,
       }}
     >
       <aside className="sidebar">

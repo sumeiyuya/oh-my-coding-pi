@@ -1,0 +1,115 @@
+import type { ModeId } from "@oh-my-coding-pi/shared";
+
+import type { DockTab } from "../ui-state";
+
+/**
+ * 渲染层模式注册表（M0-02）。
+ *
+ * 这里是“模式长什么样”的唯一来源：标签、强调色、图标、默认右坞、输入区 chips，
+ * 以及 M5 要用的内置技能包 ID。App 只按 id 取配置，不在 JSX 里写死四套分支。
+ *
+ * 注意：dockTabs 目前只能引用已有的四个面板；M0-07 泛化 DockPanelId、M1–M4 加新面板后，
+ * 这里再换成各模式的真实默认页签。
+ */
+
+export type ModeIcon = "flask" | "terminal" | "doc" | "spark";
+
+export interface ComposerChip {
+  /** 稳定标识；M0-08 接行为时用它分发，不用中文 label 当键 */
+  id: string;
+  label: string;
+}
+
+export interface ModeUi {
+  id: ModeId;
+  /** 界面显示名：科研 / 开发 / 办公 / 创作 */
+  label: string;
+  /** 英文副名：Lab / Forge / Desk / Muse */
+  en: string;
+  /** 十六进制强调色；必须与视觉样张的 accent 一致 */
+  accent: string;
+  icon: ModeIcon;
+  /** 当前模式默认右坞页签（顺序即默认优先级） */
+  dockTabs: DockTab[];
+  /** 输入区快捷入口；M0-08 才接行为 */
+  chips: ComposerChip[];
+  /**
+   * M5 内置技能包 ID（如 builtin/research）。
+   * M0 只占位，不扫描磁盘；M5 用它拼 `--skill` 参数。
+   */
+  skillPack: string;
+}
+
+export const MODE_UI: Record<ModeId, ModeUi> = {
+  research: {
+    id: "research",
+    label: "科研",
+    en: "Lab",
+    accent: "#0E7C66",
+    icon: "flask",
+    dockTabs: ["files", "notebook", "artifacts", "run"],
+    chips: [
+      { id: "py", label: "py" },
+      { id: "r", label: "R" },
+      { id: "data", label: "数据" },
+      { id: "cite", label: "引用" },
+      { id: "plot", label: "出图" },
+    ],
+    skillPack: "builtin/research",
+  },
+  developer: {
+    id: "developer",
+    label: "开发",
+    en: "Forge",
+    accent: "#58A6FF",
+    icon: "terminal",
+    // 终端/变更面板在 M2 加入；先用 run 承接运行状态
+    dockTabs: ["files", "run", "artifacts", "notebook"],
+    chips: [
+      { id: "mention", label: "@文件" },
+      { id: "terminal", label: "终端" },
+      { id: "run", label: "运行" },
+      { id: "test", label: "测试" },
+    ],
+    skillPack: "builtin/developer",
+  },
+  office: {
+    id: "office",
+    label: "办公",
+    en: "Desk",
+    accent: "#2F4B7C",
+    icon: "doc",
+    // 文档/任务面板在 M3 加入；先把产物与文件放前面
+    dockTabs: ["files", "artifacts", "run", "notebook"],
+    chips: [
+      { id: "doc", label: "文档" },
+      { id: "sheet", label: "表格" },
+      { id: "mail", label: "邮件" },
+      { id: "voice", label: "语音" },
+    ],
+    skillPack: "builtin/office",
+  },
+  creative: {
+    id: "creative",
+    label: "创作",
+    en: "Muse",
+    accent: "#FF7A59",
+    icon: "spark",
+    // 画布/素材面板在 M4 加入；先把产物放前面
+    dockTabs: ["artifacts", "files", "notebook", "run"],
+    chips: [
+      { id: "image", label: "图片" },
+      { id: "canvas", label: "画布" },
+      { id: "voice", label: "语音" },
+      { id: "cite", label: "引用" },
+    ],
+    skillPack: "builtin/creative",
+  },
+};
+
+/** 切换器与测试都用这个顺序；不要依赖 Object.keys 的插入顺序做产品排序。 */
+export const MODE_UI_ORDER: ModeId[] = ["research", "developer", "office", "creative"];
+
+export function getModeUi(id: ModeId): ModeUi {
+  return MODE_UI[id];
+}
