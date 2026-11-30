@@ -45,7 +45,9 @@ Write-Host "[4/6] 打包 NSIS 安装包 → $Output"
 if ($LASTEXITCODE -ne 0) { Pop-Location; throw "electron-builder failed" }
 Pop-Location
 
-$installer = Get-ChildItem $Output -Filter "oh my coding pi Setup *.exe" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+# $Output 相对 apps/desktop（上面 Push-Location 过），这里已回到仓库根，必须补回去
+$searchRoot = if ([System.IO.Path]::IsPathRooted($Output)) { $Output } else { Join-Path $root "apps/desktop/$Output" }
+$installer = Get-ChildItem $searchRoot -Filter "oh my coding pi Setup *.exe" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 if (-not $installer) { throw "没有找到安装包" }
 Write-Host ("[5/6] 安装包：{0}（{1:N0} 字节）" -f $installer.FullName, $installer.Length)
 
