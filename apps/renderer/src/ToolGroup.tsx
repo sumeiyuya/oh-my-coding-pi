@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   foldOutput,
   formatDuration,
@@ -11,6 +11,8 @@ import {
   type ToolItem,
 } from "./tool-summary";
 import LangBadge from "./LangBadge";
+import { extractFigureRefs } from "./figure-refs";
+import { loadFigure, type FigureState } from "./figure-load";
 
 /**
  * 一组连续的工具调用（S2）。
@@ -40,6 +42,11 @@ export default function ToolGroup({ tools }: { tools: ToolItem[] }) {
     return first && tools.every((t) => toolLanguage(t) === first) ? first : null;
   })();
   const showElapsed = !running && summary.totalMs !== undefined && summary.totalMs >= 1000;
+  // 组头提示：这一组产出了几张图。只抽路径，不读文件
+  const figureCount = useMemo(
+    () => tools.reduce((n, t) => n + (t.result ? extractFigureRefs(t.result).length : 0), 0),
+    [tools],
+  );
 
   return (
     <div className={`tool-group${open ? " open" : ""}${running ? " running" : ""}`}>
@@ -71,6 +78,7 @@ export default function ToolGroup({ tools }: { tools: ToolItem[] }) {
           )}
         </span>
         {summary.failures > 0 && <span className="tg-fail">· {summary.failures} 条失败</span>}
+        {figureCount > 0 && <span className="tg-figures">· {figureCount} 张图</span>}
         {showElapsed && <span className="tg-elapsed">共 {formatDuration(summary.totalMs!)}</span>}
       </button>
 
@@ -96,6 +104,32 @@ function ToolRow({ item }: { item: ToolItem }) {
   const canOpen = Boolean(item.result) || item.isError;
   const lang = toolLanguage(item);
 
+  // M1-02：展开时才读图，与 ToolCard 共用同一套缓存与失败口径
+  const figures = useMemo(
+    () => (open && item.result ? extractFigureRefs(item.result) : []),
+    [open, item.result],
+  );
+  const figureKey = figures.map((f) => f.path).join("|");
+  const [loaded, setLoaded] = useState<FigureState[]>([]);
+
+  useEffect(() => {
+    if (!figureKey) {
+      setLoaded([]);
+      return;
+    }
+    let cancelled = false;
+    const refs = figureKey.split("|").map((path) => ({ path, name: path.split("/").pop() ?? path }));
+    void (async () => {
+      const next = await Promise.all(
+        refs.map(async (ref) => ({ ...ref, url: await loadFigure(ref.path) })),
+      );
+      if (!cancelled) setLoaded(next);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [figureKey]);
+
   return (
     <div className={`tool-row${open ? " open" : ""}${item.isError && !item.interrupted ? " failed" : ""}`}>
       <button
@@ -118,6 +152,20 @@ function ToolRow({ item }: { item: ToolItem }) {
       </button>
       {open && canOpen && (
         <div className="tool-row-body">
+          {loaded.length > 0 && (
+            <div className="tool-figures">
+              {loaded.map((f) => (
+                <figure key={f.path} className="tool-figure">
+                  <figcaption title={f.path}>{f.name}</figcaption>
+                  {f.url ? (
+                    <img src={f.url} alt={f.name} loading="lazy" />
+                  ) : (
+                    <div className="tool-figure-miss">图片已不存在</div>
+                  )}
+                </figure>
+              ))}
+            </div>
+          )}
           {folded && <pre>{folded.text}</pre>}
           {folded && folded.hidden > 0 && (
             <button type="button" className="tr-more" onClick={() => setFull(true)}>

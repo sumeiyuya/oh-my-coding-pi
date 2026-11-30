@@ -1,11 +1,11 @@
 import type { ModeId } from "@oh-my-coding-pi/shared";
 
-import type { DockPanelId } from "../ui-state";
+import type { DockPanelId, ThemeId } from "../ui-state";
 
 /**
  * 渲染层模式注册表（M0-02）。
  *
- * 这里是“模式长什么样”的唯一来源：标签、强调色、图标、默认右坞、输入区 chips，
+ * 这里是“模式长什么样”的唯一来源：标签、默认主题、图标、默认右坞、输入区 chips，
  * 以及 M5 要用的内置技能包 ID。App 只按 id 取配置，不在 JSX 里写死四套分支。
  *
  * 注意：dockTabs 目前只能引用已有的四个面板；M0-07 泛化 DockPanelId、M1–M4 加新面板后，
@@ -26,8 +26,11 @@ export interface ModeUi {
   label: string;
   /** 英文副名：Lab / Forge / Desk / Muse */
   en: string;
-  /** 十六进制强调色；必须与视觉样张的 accent 一致 */
-  accent: string;
+  /**
+   * 该模式的默认配色主题（`data-theme`）。
+   * 强调色不在这里重复声明：颜色只在 index.css 的主题块里出现。
+   */
+  defaultTheme: ThemeId;
   icon: ModeIcon;
   /** 当前模式默认右坞页签（顺序即默认优先级） */
   dockTabs: DockPanelId[];
@@ -45,9 +48,9 @@ export const MODE_UI: Record<ModeId, ModeUi> = {
     id: "research",
     label: "科研",
     en: "Lab",
-    accent: "#0E7C66",
+    defaultTheme: "quiet",
     icon: "flask",
-    dockTabs: ["files", "notebook", "artifacts", "run"],
+    dockTabs: ["files", "data", "notebook", "artifacts", "run"],
     chips: [
       { id: "py", label: "py" },
       { id: "r", label: "R" },
@@ -61,7 +64,7 @@ export const MODE_UI: Record<ModeId, ModeUi> = {
     id: "developer",
     label: "开发",
     en: "Forge",
-    accent: "#58A6FF",
+    defaultTheme: "cockpit",
     icon: "terminal",
     // 终端/变更面板在 M2 加入；先用 run 承接运行状态
     dockTabs: ["files", "run", "artifacts", "notebook"],
@@ -77,7 +80,7 @@ export const MODE_UI: Record<ModeId, ModeUi> = {
     id: "office",
     label: "办公",
     en: "Desk",
-    accent: "#2F4B7C",
+    defaultTheme: "paper",
     icon: "doc",
     // 文档/任务面板在 M3 加入；先把产物与文件放前面
     dockTabs: ["files", "artifacts", "run", "notebook"],
@@ -93,7 +96,7 @@ export const MODE_UI: Record<ModeId, ModeUi> = {
     id: "creative",
     label: "创作",
     en: "Muse",
-    accent: "#FF7A59",
+    defaultTheme: "aurora",
     icon: "spark",
     // 画布/素材面板在 M4 加入；先把产物放前面
     dockTabs: ["artifacts", "files", "notebook", "run"],

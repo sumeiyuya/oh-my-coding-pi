@@ -14,6 +14,21 @@ import type {
   UpdateCheckResult,
   UpdateErrorKind,
 } from "@oh-my-coding-pi/shared";
+import type { ThemeId, ThemeMode } from "./ui-state";
+
+/** 外观页的主题选项：四套样张 + 两档过渡。 */
+const THEME_OPTIONS: Array<{ id: ThemeMode; label: string; hint: string }> = [
+  { id: "auto", label: "跟随模式", hint: "由当前模式取默认配色" },
+  { id: "quiet", label: "静墨留白", hint: "浅色 · 大留白 · 墨绿" },
+  { id: "cockpit", label: "驾驶舱", hint: "深色 · 高密度 · 荧光青" },
+  { id: "paper", label: "暖纸", hint: "浅色 · 学术装帧 · 朱红" },
+  { id: "aurora", label: "深空玻璃", hint: "深色 · 极光渐变 · 青紫" },
+];
+
+const CLASSIC_OPTIONS: Array<{ id: ThemeId; label: string }> = [
+  { id: "dark", label: "经典深色" },
+  { id: "light", label: "经典浅色" },
+];
 
 type Draft = Partial<AppSettingsDetail>;
 
@@ -32,8 +47,8 @@ export default function Settings({
   onThemeModeChange,
   onResetModeIntro,
 }: {
-  themeMode: "auto" | "dark" | "light";
-  onThemeModeChange: (theme: "auto" | "dark" | "light") => void;
+  themeMode: ThemeMode;
+  onThemeModeChange: (theme: ThemeMode) => void;
   onResetModeIntro: () => void;
 }) {
   const [settings, setSettings] = useState<AppSettingsDetail | null>(null);
@@ -146,37 +161,47 @@ export default function Settings({
           <b>外观</b>
         </div>
         <div className="perm-row">
-          <span>界面颜色</span>
-          <span className="seg" role="group" aria-label="界面颜色">
-            <button
-              type="button"
-              className={themeMode === "auto" ? "on" : ""}
-              aria-pressed={themeMode === "auto"}
-              onClick={() => onThemeModeChange("auto")}
-            >
-              跟随模式
-            </button>
-            <button
-              type="button"
-              className={themeMode === "dark" ? "on" : ""}
-              aria-pressed={themeMode === "dark"}
-              onClick={() => onThemeModeChange("dark")}
-            >
-              经典深色
-            </button>
-            <button
-              type="button"
-              className={themeMode === "light" ? "on" : ""}
-              aria-pressed={themeMode === "light"}
-              onClick={() => onThemeModeChange("light")}
-            >
-              经典浅色
-            </button>
+          <span>界面主题</span>
+          <span className="seg" role="group" aria-label="界面主题">
+            {THEME_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                title={opt.hint}
+                className={themeMode === opt.id ? "on" : ""}
+                aria-pressed={themeMode === opt.id}
+                onClick={() => onThemeModeChange(opt.id)}
+              >
+                {opt.label}
+              </button>
+            ))}
           </span>
         </div>
         <div className="perm-row">
           <span />
-          <span className="perm-note">跟随模式由当前模式决定明暗；经典深/浅色是 0.8.x 的过渡选项，0.8.2 移除。</span>
+          <span className="perm-note">
+            主题只管配色与圆角；右坞、输入区快捷入口、新会话权限仍由模式决定。
+          </span>
+        </div>
+        <div className="perm-row">
+          <span>经典配色</span>
+          <span className="seg" role="group" aria-label="经典配色">
+            {CLASSIC_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                className={themeMode === opt.id ? "on" : ""}
+                aria-pressed={themeMode === opt.id}
+                onClick={() => onThemeModeChange(opt.id)}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </span>
+        </div>
+        <div className="perm-row">
+          <span />
+          <span className="perm-note">经典两档是 0.8.x 的过渡选项，0.8.2 移除。</span>
         </div>
         <div className="perm-row">
           <span>模式提示</span>

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { DockPanelId } from "./ui-state";
 import { CORE_DOCK_TABS, type DockPanelDef } from "./dock/panels";
-
 /**
  * 右坞（修改3，参照 DAWN）：
  * - 顶部是标签条 + `⋯` 更多 + `×` 关闭；
@@ -127,7 +126,8 @@ export default function RightDock({
           )}
         </div>
       </div>
-      {CORE_DOCK_TABS.map((t) => (
+      {/* 面板只藏不卸：按当前模式的 tabs 渲染，保证「全仓只有一处 <Notebook />」 */}
+      {tabs.map((t) => (
         <div
           key={t.id}
           className={`dock-body${t.id === "notebook" ? " dock-nb" : ""}`}

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { MODE_UI, MODE_UI_ORDER, getModeUi } from "../src/modes/registry.ts";
 
-const ALLOWED_TABS = ["files", "notebook", "artifacts", "run"];
+const ALLOWED_TABS = ["files", "notebook", "artifacts", "run", "data"];
 
 test("四套模式配置齐全且顺序稳定", () => {
   assert.deepEqual([...MODE_UI_ORDER], ["research", "developer", "office", "creative"]);
@@ -25,13 +25,14 @@ test("每套配置的 id 与键一致，显示名不重复", () => {
   assert.equal(ens.size, 4);
 });
 
-test("强调色与视觉样张一致", () => {
-  assert.equal(MODE_UI.research.accent, "#0E7C66");
-  assert.equal(MODE_UI.developer.accent, "#58A6FF");
-  assert.equal(MODE_UI.office.accent, "#2F4B7C");
-  assert.equal(MODE_UI.creative.accent, "#FF7A59");
+test("每个模式声明自己的默认主题，且是四套样张之一", () => {
+  assert.equal(MODE_UI.research.defaultTheme, "quiet");
+  assert.equal(MODE_UI.developer.defaultTheme, "cockpit");
+  assert.equal(MODE_UI.office.defaultTheme, "paper");
+  assert.equal(MODE_UI.creative.defaultTheme, "aurora");
+  const sampled = new Set(["quiet", "cockpit", "paper", "aurora"]);
   for (const id of MODE_UI_ORDER) {
-    assert.match(MODE_UI[id].accent, /^#[0-9A-F]{6}$/i);
+    assert.ok(sampled.has(MODE_UI[id].defaultTheme), `${id} 默认主题不在样张内`);
   }
 });
 
@@ -41,6 +42,13 @@ test("dockTabs 只引用已有面板，且不重复", () => {
     assert.ok(tabs.length > 0);
     assert.equal(new Set(tabs).size, tabs.length);
     for (const tab of tabs) assert.ok(ALLOWED_TABS.includes(tab), `${id} 出现未知页签 ${tab}`);
+  }
+});
+
+test("数据面板只给科研模式（M1 拍板）", () => {
+  assert.ok(MODE_UI.research.dockTabs.includes("data"));
+  for (const id of MODE_UI_ORDER.slice(1)) {
+    assert.ok(!MODE_UI[id].dockTabs.includes("data"), `${id} 不应有数据页签`);
   }
 });
 

@@ -15,7 +15,11 @@ import { normalizeMode, type ModeId } from "@oh-my-coding-pi/shared";
  * 已实现的右坞面板。M1–M4 加 data/terminal/docs/canvas 时，把 ID 追加到这里；
  * 类型放宽到 string，便于 M0-07 先把接线泛化，未实现的值在读取时回落 files。
  */
-export const CORE_DOCK_PANEL_IDS = ["files", "notebook", "artifacts", "run"] as const;
+/**
+ * 右坞面板 id 的全集。前四个是 M0 的核心页签，后续里程碑依次追加；
+ * 每个模式显示哪几个由 `MODU_UI[mode].dockTabs` 决定。
+ */
+export const CORE_DOCK_PANEL_IDS = ["files", "notebook", "artifacts", "run", "data"] as const;
 
 export type DockPanelId = (typeof CORE_DOCK_PANEL_IDS)[number] | (string & {});
 
@@ -25,8 +29,15 @@ export function normalizeDockPanel(value: unknown): DockPanelId {
     : "files";
 }
 
-/** 跟随模式 / 经典深色 / 经典浅色；0.8.2 移除经典两档。 */
-export type ThemeMode = "auto" | "dark" | "light";
+/**
+ * 可选的界面主题（配色层）。
+ * - quiet / cockpit / paper / aurora：样张四套；
+ * - dark / light：0.7.x 经典深/浅色，0.8.2 移除。
+ */
+export type ThemeId = "quiet" | "cockpit" | "paper" | "aurora" | "dark" | "light";
+
+/** 跟随模式（按模式取默认主题）或显式选定某套主题；0.8.2 移除经典两档。 */
+export type ThemeMode = "auto" | ThemeId;
 
 export interface UiState {
   /** 当前模式；切换器写入，刷新后保持 */
@@ -130,7 +141,15 @@ function readBool(key: string, fallback: boolean): boolean {
 }
 
 function validThemeMode(value: string | null): value is ThemeMode {
-  return value === "auto" || value === "dark" || value === "light";
+  return (
+    value === "auto" ||
+    value === "quiet" ||
+    value === "cockpit" ||
+    value === "paper" ||
+    value === "aurora" ||
+    value === "dark" ||
+    value === "light"
+  );
 }
 
 /**
@@ -138,7 +157,7 @@ function validThemeMode(value: string | null): value is ThemeMode {
  * - 新键有效 → 用新键，顺手删旧 `omcp.theme`；
  * - 否则一律回到 auto（跟随模式），并清掉旧键与无效新键。
  *
- * 旧主题不再作为默认：0.8.0 起外观由模式决定；经典深/浅色是显式选择。
+ * 0.8.0 起外观默认由模式决定；M1 起配色可独立于模式选择。
  */
 function readThemeMode(): ThemeMode {
   try {
@@ -190,7 +209,7 @@ export function loadUiState(): UiState {
 export function saveUiState(patch: Partial<UiState>): void {
   try {
     if (patch.mode !== undefined) localStorage.setItem(KEYS.mode, normalizeMode(patch.mode));
-    if (patch.themeMode === "auto" || patch.themeMode === "dark" || patch.themeMode === "light") {
+    if (patch.themeMode !== undefined) {
       localStorage.setItem(KEYS.themeMode, patch.themeMode);
     }
     if (patch.modeIntroSeen !== undefined) {

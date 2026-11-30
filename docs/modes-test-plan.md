@@ -17,7 +17,7 @@ CI 入口：`scripts/ci.ps1`。截至本计划，测试文件 **60 个**，全�
 | `apps/renderer/test/mode-registry.test.ts` | label/en/accent/dockTabs/chips/skillPack；四套差异 |
 | `apps/renderer/test/mode-shortcuts.test.ts` | Ctrl/⌘+1..4；方向键/Home/End；Alt/越界拒绝 |
 | `apps/renderer/test/mode-tokens.test.ts` | 四个 data-mode 块、23 个令牌、accent 对齐、明暗声明 |
-| `apps/renderer/test/theme-mode.test.ts` | auto → data-mode；classic → data-theme |
+| `apps/renderer/test/theme-mode.test.ts` | auto → 模式默认主题；显式主题原样写入；经典两档仍在 |
 | `apps/renderer/test/dock-panels.test.ts` | 核心页签顺序、未知回落、未来面板文案 |
 | `apps/renderer/test/ui-state.test.ts` | mode/themeMode 持久化、旧键清理、dock 页签回落、首次提示状态 |
 | `apps/desktop/test/permission-resolve.test.ts` | 覆盖 > 模式默认 > 应用默认 |
@@ -80,6 +80,8 @@ S5 无法在无模型凭据的隔离 profile 里制造，发版前用有效模�
 
 - 四模式截图：1600×1000；至少两张 1280×800（M0-13）。
 - 检查：侧栏/顶栏/右坞/输入区/状态栏在四套令牌下无不可读文字、无破边框。
+- 四套主题（静墨 / 驾驶舱 / 暖纸 / 深空）各自切换后重启，仍保持。
+- 把配色钉到某套后切模式，配色不变，右坞与 chips 跟着模式变。
 - 经典深色/浅色：设置里切换后重启，仍保持。
 - 权限：新模式建会话 → effective 符合 `MODE_PERMISSION`；已有会话切模式不变；显式覆盖仍优先。
 

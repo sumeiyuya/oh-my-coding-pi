@@ -13,8 +13,11 @@ import ModeSwitcher from "./modes/ModeSwitcher";
 import { modeFromShortcut } from "./modes/keyboard";
 import { modeAttributes } from "./modes/theme";
 import RightDock from "./RightDock";
-import { dockPanelLabel } from "./dock/panels";
+import { DOCK_PANEL_DEFS, dockPanelLabel } from "./dock/panels";
 import ArtifactsPane from "./ArtifactsPane";
+import DataPane from "./DataPane";
+import AnalysisCard from "./AnalysisCard";
+import { latestRunCode, summarizeAnalysis } from "./analysis-summary";
 import QueueBar from "./QueueBar";
 import { EMPTY_QUEUE, flattenQueue, joinTakeBack, planRedirect, removeQueuedMessages, type QueueSnapshot } from "./queue";
 import StatusBar from "./StatusBar";
@@ -403,6 +406,11 @@ export default function App() {
    * 槽就绪后 `activateRuntime` 会把真内容写进桶，预览随之撤掉。
    */
   const shownMessages = pickMessages(transcriptPreview, currentFile, messages) as Msg[];
+  // M1-03：会话级摘要。只读最近一次 run_code，抽不到就是 null（不占位）
+  const analysisSummary = useMemo(() => {
+    const last = latestRunCode(shownMessages as Array<{ kind: string; name?: string; args?: string; result?: string }>);
+    return last ? summarizeAnalysis({ name: "run_code", args: last.args, result: last.result }) : null;
+  }, [shownMessages]);
   /** 事件回调里要读"此刻打开的是哪个会话"，state 在这里是过期的 */
   const currentFileRef = useRef<string | null>(null);
   useEffect(() => {
@@ -569,6 +577,14 @@ export default function App() {
     modeRef.current = next;
     setMode(next);
     saveUiState({ mode: next });
+    // 右坞页签按模式走：新模式没有当前页签时回落到它的第一页
+    const nextTabs = MODE_UI[next].dockTabs;
+    setUi((cur) => {
+      if (nextTabs.includes(cur.dockTab)) return cur;
+      const fallback = nextTabs[0] ?? "files";
+      saveUiState({ dockTab: fallback });
+      return { ...cur, dockTab: fallback };
+    });
     // M0-10：明确“只影响新会话”，避免用户以为切模式放宽了当前会话
     if (!modeIntroSeenRef.current) {
       modeIntroSeenRef.current = true;
@@ -1371,13 +1387,12 @@ export default function App() {
     };
   }, [refreshSessions, refreshSession, refreshStats, refreshState, refreshTree, refreshBudget, refreshWorkspace, queueAssistantText, discardPendingText]);
 
-  // 用 layout effect：首帧之前就把 data-mode 写上，避免启动闪一下旧深色
+  // 用 layout effect：首帧之前就把 data-mode / data-theme 写上，避免启动闪一下旧配色
   useLayoutEffect(() => {
     const attrs = modeAttributes(mode, themeMode);
     const root = document.documentElement;
     root.dataset.mode = attrs.mode;
-    if (attrs.theme) root.dataset.theme = attrs.theme;
-    else delete root.dataset.theme;
+    root.dataset.theme = attrs.theme;
     saveUiState({ themeMode });
   }, [mode, themeMode]);
 
@@ -2573,7 +2588,6 @@ export default function App() {
       style={{
         ["--side-w" as string]: `${ui.sidebarWidth}px`,
         ["--dock-w" as string]: `${ui.dockWidth}px`,
-        ["--mode-accent" as string]: modeUi.accent,
       }}
     >
       <aside className="sidebar">
@@ -3277,6 +3291,7 @@ export default function App() {
         <main className="list" ref={listRef} onScroll={onListScroll}>
           {view === "chat" ? (
             <>
+          {analysisSummary && <AnalysisCard summary={analysisSummary} />}
           {shownMessages.length === 0 && opening && (
             <div className="empty">正在读取这段会话的历史…</div>
           )}
@@ -3621,6 +3636,7 @@ export default function App() {
       <RightDock
         open={dockOpen}
         tab={ui.dockTab}
+        tabs={MODE_UI[mode].dockTabs.map((id) => DOCK_PANEL_DEFS[id] ?? DOCK_PANEL_DEFS.files)}
         onTab={setDockTab}
         onClose={closeDock}
         onResetWidth={() => {
@@ -3687,6 +3703,7 @@ export default function App() {
           </div>
         ),
         notebook: <Notebook />,
+        data: <DataPane active={dockOpen && ui.dockTab === "data"} />,
         }}
       />
       {overlay && (

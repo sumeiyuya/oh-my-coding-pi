@@ -1,5 +1,7 @@
-import { memo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { foldOutput, formatDuration, mcpToolLabel, toolCommandLine, toolLanguage } from "./tool-summary";
+import { extractFigureRefs } from "./figure-refs";
+import { loadFigure, type FigureState } from "./figure-load";
 import LangBadge from "./LangBadge";
 
 /**
@@ -7,7 +9,11 @@ import LangBadge from "./LangBadge";
  *
  * 与成组时的行保持同一套说法：工具名 + 一行命令 + 耗时；输出默认只显示前 8 行，
  * 并写明"还有 N 行"——不靠省略号暗示。
+ *
+ * M1-02：右栏在输出文本上方显示本次产出的图（最多 3 张）。
+ * 只认工作区内的路径（见 figure-refs.ts），读失败就写「图片已不存在」，不静默丢掉。
  */
+
 function ToolCardView({
   name,
   args,
@@ -37,6 +43,44 @@ function ToolCardView({
   const lang = toolLanguage({ name, args });
   const displayName = mcpToolLabel(name) ?? name;
 
+  // 双栏左侧显示完整参数：是 JSON 就缩进，不是就原样
+  const code = (() => {
+    if (!args) return "";
+    try {
+      const parsed: unknown = JSON.parse(args);
+      if (parsed && typeof parsed === "object") return JSON.stringify(parsed, null, 2);
+    } catch {
+      // 非 JSON：保持原文
+    }
+    return args;
+  })();
+
+  const figures = useMemo(
+    () => (open && result ? extractFigureRefs(result) : []),
+    [open, result],
+  );
+  // useMemo 每次返回新数组，用拼好的路径串当 effect 依赖
+  const figureKey = figures.map((f) => f.path).join("|");
+  const [loaded, setLoaded] = useState<FigureState[]>([]);
+
+  useEffect(() => {
+    if (!figureKey) {
+      setLoaded([]);
+      return;
+    }
+    let cancelled = false;
+    const refs = figureKey.split("|").map((path) => ({ path, name: path.split("/").pop() ?? path }));
+    void (async () => {
+      const next = await Promise.all(
+        refs.map(async (ref) => ({ ...ref, url: await loadFigure(ref.path) })),
+      );
+      if (!cancelled) setLoaded(next);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [figureKey]);
+
   return (
     <div className={`msg tool-card ${done ? "done" : "running"}${failed ? " failed" : ""}`}>
       <button
@@ -55,14 +99,37 @@ function ToolCardView({
         {ms !== undefined && <span className="tr-dur">{formatDuration(ms)}</span>}
         {result && <span className="tool-toggle">{open ? "收起" : "输出"}</span>}
       </button>
-      {open && folded && (
-        <div className="tool-row-body">
-          <pre className="tool-result">{folded.text}</pre>
-          {folded.hidden > 0 && (
-            <button type="button" className="tr-more" onClick={() => setFull(true)}>
-              还有 {folded.hidden} 行
-            </button>
-          )}
+      {open && (
+        <div className="tool-body">
+          <pre className="tool-code">{code || toolCommandLine({ name, args }) || "（无参数）"}</pre>
+          <div className="tool-out">
+            {loaded.length > 0 && (
+              <div className="tool-figures">
+                {loaded.map((f) => (
+                  <figure key={f.path} className="tool-figure">
+                    <figcaption title={f.path}>{f.name}</figcaption>
+                    {f.url ? (
+                      <img src={f.url} alt={f.name} loading="lazy" />
+                    ) : (
+                      <div className="tool-figure-miss">图片已不存在</div>
+                    )}
+                  </figure>
+                ))}
+              </div>
+            )}
+            {folded ? (
+              <>
+                <pre className="tool-result">{folded.text}</pre>
+                {folded.hidden > 0 && (
+                  <button type="button" className="tr-more" onClick={() => setFull(true)}>
+                    还有 {folded.hidden} 行
+                  </button>
+                )}
+              </>
+            ) : (
+              <span className="tool-empty">{done ? "没有输出" : "运行中…"}</span>
+            )}
+          </div>
         </div>
       )}
     </div>
