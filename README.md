@@ -12,9 +12,9 @@ Windows 桌面科研分析工具：**pi** 负责模型、工具循环、会话�
 
 ## 版本
 
-- 当前版本：**0.8.0**（2026-11-28）
-- 发布说明：[`docs/release-notes-0.8.0.md`](docs/release-notes-0.8.0.md) · 变更日志：[`CHANGELOG.md`](CHANGELOG.md)
-- 安装包：0.8.0 为本地构建（`apps/desktop/release/`）；GitHub Release 待推送
+- 当前版本：**0.8.1**（2026-11-30）
+- 发布说明：[`docs/release-notes-0.8.1.md`](docs/release-notes-0.8.1.md) · 变更日志：[`CHANGELOG.md`](CHANGELOG.md)
+- 安装包：[Release v0.8.1](https://github.com/sumeiyuya/oh-my-coding-pi/releases/tag/v0.8.1)（含 `SHA256SUMS.txt`）
 - 平台：Windows 10/11 x64（按当前用户安装，不需要管理员）
 
 ## 四种模式
@@ -23,7 +23,7 @@ Windows 桌面科研分析工具：**pi** 负责模型、工具循环、会话�
 
 | 模式 | 默认右坞 | 输入区 chips | 新会话默认权限 |
 |---|---|---|---|
-| 科研 | 文件 / 笔记本 / 产物 / 运行 | py / R / 数据 / 引用 / 出图 | 自动拦截 |
+| 科研 | 文件 / 数据 / 笔记本 / 产物 / 运行 | py / R / 数据 / 引用 / 出图 | 自动拦截 |
 | 开发 | 文件 / 运行 / 产物 / 笔记本 | @文件 / 终端 / 运行 / 测试 | 请求批准 |
 | 办公 | 文件 / 产物 / 运行 / 笔记本 | 文档 / 表格 / 邮件 / 语音 | 自动拦截 |
 | 创作 | 产物 / 文件 / 笔记本 / 运行 | 图片 / 画布 / 语音 / 引用 | 自动拦截 |
@@ -50,14 +50,12 @@ Windows 桌面科研分析工具：**pi** 负责模型、工具循环、会话�
 
 ## 安装
 
-> 0.8.0 为本地构建：安装包在 `apps/desktop/release-0.8.0/`，尚未上传 GitHub。下面的下载链接与命令是 0.6.11 的历史说明，待 Release 推送后更新。
-
-1. 从 [Release v0.6.11](https://github.com/sumeiyuya/oh-my-coding-pi/releases/tag/v0.6.11) 下载 `oh.my.coding.pi.Setup.0.6.11.exe` 与 `SHA256SUMS.txt`。
+1. 从 [Release v0.8.1](https://github.com/sumeiyuya/oh-my-coding-pi/releases/tag/v0.8.1) 下载 `oh.my.coding.pi.Setup.0.8.1.exe` 与 `SHA256SUMS.txt`。
 2. 双击安装；默认装到 `%LOCALAPPDATA%\Programs\oh my coding pi\`。
 3. 静默安装（PowerShell）：
 
 ```powershell
-Start-Process "oh my coding pi Setup 0.6.11.exe" -ArgumentList "/S" -Wait
+Start-Process "oh my coding pi Setup 0.8.1.exe" -ArgumentList "/S" -Wait
 # 指定目录：/D 必须放最后，且不能加引号
 Start-Process "oh my coding pi Setup 0.6.11.exe" -ArgumentList '/S', '/D=C:\Tools\oh my coding pi' -Wait
 ```
