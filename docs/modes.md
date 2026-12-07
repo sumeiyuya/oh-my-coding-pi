@@ -48,7 +48,7 @@
 
 设置里可把配色钉死到任意一套，之后换模式只改布局，不带配色。
 
-经典深色 / 经典浅色（`dark` / `light`）仍是 0.8.x 的过渡选项，0.8.2 移除。设置路径：「设置 → 外观 → 界面主题」。
+0.8.3 起只剩这四套；旧版存下的 `dark` / `light` 按「跟随模式」处理并清键。设置路径：「设置 → 外观 → 界面主题」。
 
 ## 当前范围
 
@@ -66,4 +66,4 @@
 
 - 模式偏好：`localStorage` → `omcp.global.mode`
 - 会话创建模式：工作区 `.omcp/session-meta.json` 的 `mode`
-- 主题：`omcp.global.theme-mode`（取值 `auto` / `quiet` / `cockpit` / `paper` / `aurora` / `dark` / `light`）
+- 主题：`omcp.global.theme-mode`（取值 `auto` / `quiet` / `cockpit` / `paper` / `aurora`）

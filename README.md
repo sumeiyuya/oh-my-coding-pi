@@ -12,9 +12,9 @@ Windows 桌面科研分析工具：**pi** 负责模型、工具循环、会话�
 
 ## 版本
 
-- 当前版本：**0.8.2**（2026-12-07）
-- 发布说明：[`docs/release-notes-0.8.2.md`](docs/release-notes-0.8.2.md) · 变更日志：[`CHANGELOG.md`](CHANGELOG.md)
-- 安装包：[Release v0.8.2](https://github.com/sumeiyuya/oh-my-coding-pi/releases/tag/v0.8.2)（含 `SHA256SUMS.txt`）
+- 当前版本：**0.8.3**（2026-12-07）
+- 发布说明：[`docs/release-notes-0.8.3.md`](docs/release-notes-0.8.3.md) · 变更日志：[`CHANGELOG.md`](CHANGELOG.md)
+- 安装包：[Release v0.8.3](https://github.com/sumeiyuya/oh-my-coding-pi/releases/tag/v0.8.3)（含 `SHA256SUMS.txt`）
 - 平台：Windows 10/11 x64（按当前用户安装，不需要管理员）
 
 ## 四种模式
@@ -50,12 +50,12 @@ Windows 桌面科研分析工具：**pi** 负责模型、工具循环、会话�
 
 ## 安装
 
-1. 从 [Release v0.8.2](https://github.com/sumeiyuya/oh-my-coding-pi/releases/tag/v0.8.2) 下载 `oh.my.coding.pi.Setup.0.8.2.exe` 与 `SHA256SUMS.txt`。
+1. 从 [Release v0.8.3](https://github.com/sumeiyuya/oh-my-coding-pi/releases/tag/v0.8.3) 下载 `oh.my.coding.pi.Setup.0.8.3.exe` 与 `SHA256SUMS.txt`。
 2. 双击安装；默认装到 `%LOCALAPPDATA%\Programs\oh my coding pi\`。
 3. 静默安装（PowerShell）：
 
 ```powershell
-Start-Process "oh my coding pi Setup 0.8.2.exe" -ArgumentList "/S" -Wait
+Start-Process "oh my coding pi Setup 0.8.3.exe" -ArgumentList "/S" -Wait
 # 指定目录：/D 必须放最后，且不能加引号
 Start-Process "oh my coding pi Setup 0.6.11.exe" -ArgumentList '/S', '/D=C:\Tools\oh my coding pi' -Wait
 ```
