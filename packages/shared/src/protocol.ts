@@ -1446,6 +1446,8 @@ export interface PreloadApi {
   exportRoute(): Promise<{ path: string | null; error?: string }>;
   /** M3-02：把文档卡导出成 docx（用户选路径；取消返回 null） */
   exportDocx(card: DocCard): Promise<{ path: string | null; error?: string }>;
+  /** M3-03：导出成 PDF（Chromium printToPDF；取消返回 null） */
+  exportPdf(card: DocCard): Promise<{ path: string | null; error?: string }>;
   /** 只读 git：status / diff / log。白名单与超时在主进程，渲染层拿不到执行权 */
   /** M2-07：本工作区是否已开启「免询问」（等效完全访问，存在 grants 里） */
   getWorkspaceNoAsk(): Promise<boolean>;

@@ -118,6 +118,7 @@ type P1Api = Pick<
   | "getWorkspaceNoAsk"
   | "setWorkspaceNoAsk"
   | "exportDocx"
+  | "exportPdf"
   | "gitStatus"
   | "gitDiff"
   | "gitLog"

@@ -84,7 +84,7 @@ import { KernelBroker } from "./kernel-broker";
 import { PolicyService } from "./policy-service";
 import { ArtifactLedger } from "./artifact-ledger";
 import { gitDiff, gitLog, gitStatus } from "./git-service";
-import { docCardToDocx, docxFileName } from "./doc-export";
+import { docCardToDocx, docCardToHtml, docxFileName, pdfFileName } from "./doc-export";
 import { ArtifactService } from "./artifact-service";
 import { GrantStore } from "./grants";
 import { AuditLog, type AuditEntry } from "./audit";
@@ -2550,6 +2550,58 @@ ipcMain.handle("route:export", () => (workspaceRoot ? exportRoute(workspaceRoot)
 
 /* 只读 git（M2-01）：白名单、超时与输出上限都在 git-service 里 */
 /* M3-02：文档卡导出 docx（用户选路径，主进程只负责写） */
+/* M3-03：文档卡导出 PDF —— 临时开一个隐藏窗口，让 Chromium 自己排版 */
+ipcMain.handle("doc:export-pdf", async (_event, card: DocCard) => {
+  if (!card || typeof card.title !== "string") return { path: null, error: "文档卡不完整" };
+
+  const dir = workspaceRoot ? join(workspaceRoot, "results", "reports") : app.getPath("documents");
+  try {
+    mkdirSync(dir, { recursive: true });
+  } catch {
+    // 建不出来就让对话框自己选
+  }
+  const picked = await dialog.showSaveDialog(win!, {
+    defaultPath: join(dir, pdfFileName(card.title)),
+    filters: [{ name: "PDF", extensions: ["pdf"] }],
+  });
+  if (picked.canceled || !picked.filePath) return { path: null };
+
+  let hidden: BrowserWindow | null = null;
+  try {
+    hidden = new BrowserWindow({
+      show: false,
+      webPreferences: { javascript: false, offscreen: true, sandbox: true },
+    });
+    const html = docCardToHtml(card);
+    const dataUrl = "data:text/html;charset=utf-8;base64," + Buffer.from(html, "utf8").toString("base64");
+    await hidden.loadURL(dataUrl);
+    // 给字体一点时间；等不到也继续，宁可慢一点也不要卡死
+    await Promise.race([
+      hidden.webContents.executeJavaScript("document.fonts.ready.then(() => true)").catch(() => true),
+      new Promise((r) => setTimeout(r, 1500)),
+    ]).catch(() => undefined);
+    const pdf = await hidden.webContents.printToPDF({
+      printBackground: true,
+      pageSize: "A4",
+      margins: { top: 0, bottom: 0, left: 0, right: 0 },
+    });
+    writeFileSync(picked.filePath, pdf);
+    auditLog?.write({
+      ts: new Date().toISOString(),
+      toolName: "doc",
+      ruleId: "doc:export-pdf",
+      decision: "allow",
+      scope: "export",
+      summary: `导出 PDF：${card.title}`,
+    });
+    return { path: picked.filePath };
+  } catch (err) {
+    return { path: null, error: (err as Error).message };
+  } finally {
+    hidden?.destroy();
+  }
+});
+
 ipcMain.handle("doc:export-docx", async (_event, card: DocCard) => {
   if (!card || typeof card.title !== "string") return { path: null, error: "文档卡不完整" };
   let buffer: Buffer;

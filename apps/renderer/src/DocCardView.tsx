@@ -17,6 +17,12 @@ export default function DocCardView({ card }: { card: DocCard }) {
     else if (res.error) setSaved(`导出失败：${res.error}`);
   };
 
+  const exportPdf = async () => {
+    const res = (await window.api.exportPdf(card)) as { path: string | null; error?: string };
+    if (res.path) setSaved(`已导出：${res.path}`);
+    else if (res.error) setSaved(`导出失败：${res.error}`);
+  };
+
   return (
     <div className="doc-card">
       <div className="doc-card-head">
@@ -29,6 +35,9 @@ export default function DocCardView({ card }: { card: DocCard }) {
         </button>
         <button type="button" className="doc-card-btn" onClick={() => void exportDocx()} title="导出为 Word 文档">
           导出 docx
+        </button>
+        <button type="button" className="doc-card-btn" onClick={() => void exportPdf()} title="导出为 PDF">
+          导出 pdf
         </button>
       </div>
 
