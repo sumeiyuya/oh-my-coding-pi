@@ -16,8 +16,8 @@ export const MODE_DEFAULT_THEME = Object.fromEntries(
   MODE_UI_ORDER.map((id) => [id, MODE_UI[id].defaultTheme]),
 ) as Record<ModeId, ThemeId>;
 
-/** 四套样张主题；经典深/浅是 0.8.x 过渡项，0.8.2 移除。 */
-export const THEME_IDS: readonly ThemeId[] = ["quiet", "cockpit", "paper", "aurora", "dark", "light"];
+/** 四套样张主题（0.8.3 起经典深/浅已移除）。 */
+export const THEME_IDS: readonly ThemeId[] = ["quiet", "cockpit", "paper", "aurora"];
 
 export interface ThemeAttributes {
   /** 写到 <html data-mode>：当前模式 id */

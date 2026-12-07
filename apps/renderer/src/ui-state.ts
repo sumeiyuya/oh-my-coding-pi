@@ -30,11 +30,11 @@ export function normalizeDockPanel(value: unknown): DockPanelId {
 }
 
 /**
- * 可选的界面主题（配色层）。
- * - quiet / cockpit / paper / aurora：样张四套；
- * - dark / light：0.7.x 经典深/浅色，0.8.2 移除。
+ * 可选的界面主题（配色层）。0.8.3 起只剩样张四套：
+ * quiet / cockpit / paper / aurora。
+ * 旧值 dark / light 不再被接受，读取时按 auto 处理并清键。
  */
-export type ThemeId = "quiet" | "cockpit" | "paper" | "aurora" | "dark" | "light";
+export type ThemeId = "quiet" | "cockpit" | "paper" | "aurora";
 
 /** 跟随模式（按模式取默认主题）或显式选定某套主题；0.8.2 移除经典两档。 */
 export type ThemeMode = "auto" | ThemeId;
@@ -146,9 +146,7 @@ function validThemeMode(value: string | null): value is ThemeMode {
     value === "quiet" ||
     value === "cockpit" ||
     value === "paper" ||
-    value === "aurora" ||
-    value === "dark" ||
-    value === "light"
+    value === "aurora"
   );
 }
 

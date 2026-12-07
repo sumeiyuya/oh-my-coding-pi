@@ -75,84 +75,13 @@
 }
 
 /* 亮色：只覆盖令牌 + 几处语义色，不改任何布局。默认仍是深色。 */
-:root[data-theme="light"] {
-  color-scheme: light;
-  --bg: #f7f8fa;
-  --panel: #ffffff;
-  --line: #dde3ec;
-  --text: #1f2937;
-  --muted: #5f6876;
-  --on-accent: #ffffff;
-  --side: #eef1f6;
-  --side-2: #e6ecfa;
-  --hover: #e2e8f2;
-  --chip: #c3cfe2;
-  --code-bg: #f3f5f9;
-  --focus: #2563eb;
-  --focus-ring: #2563eb;
-  --bar: rgba(255, 255, 255, 0.9);
-  --notice-bg: #eaf1fd;
-  --link: #1d4ed8;
-  --code-text: #334155;
-  --ok-text: #15803d;
-  --danger-text: #b91c1c;
-  --warn-text: #b45309;
-  --u-cell-0: #eef2f7;
-  --u-cell-1: #c7ddf5;
-  --u-cell-2: #8fbfe8;
-  --u-cell-3: #4f93cf;
-  --u-cell-4: #1f5f99;
-  --card-bg: #ffffff;
-  --card-line: #dde3ec;
-  --pill-bg: #eef1f6;
-  --active-bg: #e6ecfa;
-  --active-line: #c3cfe2;
-  --active-shadow: none;
-  --active-tab-bg: #e6ecfa;
-  --tool-bg: transparent;
-  --tool-shadow: none;
-  --comp-bg: #ffffff;
-  --comp-line: #dde3ec;
-  --comp-shadow: none;
-  --send-bg: #2563eb;
-  --send-fg: #ffffff;
-  --send-r: 9px;
-  --logo-bg: #2563eb;
-  --logo-fg: #ffffff;
-  --blur: none;
-  --page-art: none;
-}
 
-:root[data-theme="light"] .banner.warn {
-  background: #fff7ed;
-  color: #7c2d12;
-}
 
-:root[data-theme="light"] .banner.warn button {
-  border-color: #fdba74;
-  color: #7c2d12;
-}
 
-:root[data-theme="light"] .banner.fatal {
-  background: #fef2f2;
-  color: #b91c1c;
-}
 
-:root[data-theme="light"] .banner.fatal button {
-  border-color: #fecaca;
-  color: #b91c1c;
-}
 
-:root[data-theme="light"] .abort {
-  border-color: #fecaca;
-  background: #fef2f2;
-  color: #b91c1c;
-}
 
-:root[data-theme="light"] .system,
-:root[data-theme="light"] .nb-error {
-  color: #b91c1c;
-}
+
 
 /* ===========================================================================
    M1-01：四套主题令牌（与模式解耦）。
@@ -1270,11 +1199,6 @@ body.sash-dragging {
   border: 1px solid rgba(59, 130, 246, 0.28);
   color: #93c5fd;
 }
-:root[data-theme="light"] .lang-badge.python {
-  background: rgba(37, 99, 235, 0.1);
-  border-color: rgba(37, 99, 235, 0.25);
-  color: #1d4ed8;
-}
 .lang-badge.r {
   background: #276dc3;
   color: #ffffff;
@@ -1335,7 +1259,6 @@ body.sash-dragging {
 .tree-caret.blank::before { display: none; }
 .tree-ico { width: 15px; height: 15px; flex: 0 0 15px; color: var(--muted); }
 .tree-ico.dir { color: #d8a94a; }
-:root[data-theme="light"] .tree-ico.dir { color: #b8862b; }
 .tree-name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .tree-size {
   margin-left: auto;

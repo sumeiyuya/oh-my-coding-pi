@@ -25,11 +25,6 @@ const THEME_OPTIONS: Array<{ id: ThemeMode; label: string; hint: string }> = [
   { id: "aurora", label: "深空玻璃", hint: "深色 · 极光渐变 · 青紫" },
 ];
 
-const CLASSIC_OPTIONS: Array<{ id: ThemeId; label: string }> = [
-  { id: "dark", label: "经典深色" },
-  { id: "light", label: "经典浅色" },
-];
-
 type Draft = Partial<AppSettingsDetail>;
 
 /** 检查更新失败的分类提示（D2）：分类由主进程 updater 给，UI 不解析 error 文本。 */
@@ -182,26 +177,6 @@ export default function Settings({
           <span className="perm-note">
             主题只管配色与圆角；右坞、输入区快捷入口、新会话权限仍由模式决定。
           </span>
-        </div>
-        <div className="perm-row">
-          <span>经典配色</span>
-          <span className="seg" role="group" aria-label="经典配色">
-            {CLASSIC_OPTIONS.map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                className={themeMode === opt.id ? "on" : ""}
-                aria-pressed={themeMode === opt.id}
-                onClick={() => onThemeModeChange(opt.id)}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </span>
-        </div>
-        <div className="perm-row">
-          <span />
-          <span className="perm-note">经典两档是 0.8.x 的过渡选项，0.8.2 移除。</span>
         </div>
         <div className="perm-row">
           <span>模式提示</span>

@@ -184,9 +184,9 @@ test("M0-06：旧 omcp.theme 只清理，不再决定默认", () => {
 
 test("M0-04/M0-06：新 theme-mode 优先，并顺手清旧主题键", () => {
   const s = freshStorage();
-  s.setItem("omcp.global.theme-mode", "dark");
+  s.setItem("omcp.global.theme-mode", "cockpit");
   s.setItem("omcp.theme", "light");
-  assert.equal(loadUiState().themeMode, "dark");
+  assert.equal(loadUiState().themeMode, "cockpit");
   assert.equal(s.getItem("omcp.theme"), null);
 });
 
@@ -203,10 +203,17 @@ test("M0-06：saveUiState 写新主题键，不复活旧键", () => {
   const s = freshStorage();
   s.setItem("omcp.theme", "light");
   loadUiState();
-  saveUiState({ themeMode: "light" });
-  assert.equal(s.getItem("omcp.global.theme-mode"), "light");
+  saveUiState({ themeMode: "aurora" });
+  assert.equal(s.getItem("omcp.global.theme-mode"), "aurora");
   assert.equal(s.getItem("omcp.theme"), null);
-  assert.equal(loadUiState().themeMode, "light");
+  assert.equal(loadUiState().themeMode, "aurora");
+});
+
+test("0.8.3：旧的经典主题值读回 auto，并清掉键", () => {
+  const s = freshStorage();
+  s.setItem("omcp.global.theme-mode", "light");
+  assert.equal(loadUiState().themeMode, "auto");
+  assert.equal(s.getItem("omcp.global.theme-mode"), null, "无效值读完即删");
 });
 
 /* ---------------------------------------------------------------- M0-07 */

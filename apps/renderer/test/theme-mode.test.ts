@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 
 import type { ModeId } from "@oh-my-coding-pi/shared";
 
+import { readFileSync } from "node:fs";
+
 import { MODE_DEFAULT_THEME, modeAttributes, resolveTheme } from "../src/modes/theme.ts";
 
 test("auto：data-mode 是当前模式，data-theme 取该模式的默认主题", () => {
@@ -17,9 +19,10 @@ test("显式主题：data-mode 不变，data-theme 是选中的主题", () => {
   assert.deepEqual(modeAttributes("developer", "quiet"), { mode: "developer", theme: "quiet" });
 });
 
-test("经典主题保留为过渡项，仍写具体主题名", () => {
-  assert.deepEqual(modeAttributes("office", "dark"), { mode: "office", theme: "dark" });
-  assert.deepEqual(modeAttributes("office", "light"), { mode: "office", theme: "light" });
+test("经典深/浅色已移除：不再是合法主题值", () => {
+  const source = readFileSync(new URL("../src/ui-state.ts", import.meta.url), "utf8");
+  assert.ok(!source.includes('"dark"'), "ThemeId 里不应再有 dark");
+  assert.ok(!source.includes('"light"'), "ThemeId 里不应再有 light");
 });
 
 test("解耦：换模式不带走在设置里钉死的主题", () => {
