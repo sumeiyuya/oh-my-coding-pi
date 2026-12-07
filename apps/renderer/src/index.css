@@ -5537,3 +5537,202 @@ body.sash-dragging {
   font-size: 11px;
   color: var(--muted);
 }
+
+/* M2-05：运行日志面板 */
+.log {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+.log-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text);
+}
+.log-count {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.log-spacer {
+  flex: 1;
+}
+.log-btn {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  border-radius: var(--r-sm);
+  padding: 1px 7px;
+  font: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+.log-btn.on {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.log-test {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.log-test.ok {
+  border-color: color-mix(in srgb, var(--green) 45%, var(--line));
+}
+.log-test.bad {
+  border-color: color-mix(in srgb, var(--red) 45%, var(--line));
+}
+.log-test-fw {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.log-test-say {
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
+}
+.log-test-dur {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--muted);
+}
+.log-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow: auto;
+  min-height: 0;
+}
+.log-item {
+  min-width: 0;
+}
+.log-row {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 7px;
+  border: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.log-row:hover {
+  background: var(--hover);
+}
+.log-row.open {
+  background: var(--active-bg);
+}
+.log-row.bad .log-tool {
+  color: var(--danger-text);
+}
+.log-dot {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  align-self: center;
+}
+.log-dot.done {
+  background: var(--green);
+}
+.log-dot[data-error="1"] {
+  background: var(--red);
+}
+.log-tool {
+  flex: 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--link);
+}
+.log-cmd {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.log-dur {
+  flex: 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--muted);
+}
+.log-out {
+  margin: 2px 0 6px 20px;
+  border-left: 1px solid var(--line);
+  padding-left: 8px;
+}
+.log-out pre {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  color: var(--code-text);
+  max-height: 220px;
+  overflow: auto;
+}
+
+/* M2-06：按行渲染 + 定位高亮 */
+.preview-lines {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.55;
+  white-space: pre;
+  overflow: auto;
+  max-height: 60vh;
+}
+.preview-line {
+  padding: 0 6px;
+}
+.preview-line.focus {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.log-out-body {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  color: var(--code-text);
+  max-height: 220px;
+  overflow: auto;
+}
+.log-line {
+  min-height: 1.55em;
+}
+.log-ref {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.log-ref:hover {
+  color: var(--accent);
+}

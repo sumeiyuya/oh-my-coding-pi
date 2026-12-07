@@ -18,7 +18,7 @@ export const DOCK_PANEL_DEFS: Record<string, DockPanelDef> = {
   run: { id: "run", label: "运行", hint: "内核、方案门与本次会话" },
   data: { id: "data", label: "数据", hint: "数据预览与列统计（M1）" },
   literature: { id: "literature", label: "文献", hint: "literature/ 下的 PDF 与笔记（M1）" },
-  terminal: { id: "terminal", label: "终端", hint: "只读运行日志（M2）" },
+  terminal: { id: "terminal", label: "日志", hint: "本次会话的工具调用与输出（只读）" },
   changes: { id: "changes", label: "变更", hint: "工作树与 diff（M2）" },
   docs: { id: "docs", label: "文档", hint: "最近文档与模板（M3）" },
   tasks: { id: "tasks", label: "任务", hint: "待办与截止（M3）" },

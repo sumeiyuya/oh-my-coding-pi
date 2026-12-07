@@ -70,7 +70,7 @@ export const MODE_UI: Record<ModeId, ModeUi> = {
     defaultTheme: "cockpit",
     icon: "terminal",
     // 终端/变更面板在 M2 加入；先用 run 承接运行状态
-    dockTabs: ["files", "changes", "run", "artifacts", "notebook"],
+    dockTabs: ["files", "changes", "terminal", "run", "artifacts", "notebook"],
     chips: [
       { id: "mention", label: "@文件" },
       { id: "terminal", label: "终端" },

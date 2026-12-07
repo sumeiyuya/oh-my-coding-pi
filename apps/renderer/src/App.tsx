@@ -18,6 +18,7 @@ import ArtifactsPane from "./ArtifactsPane";
 import DataPane from "./DataPane";
 import LiteraturePane from "./LiteraturePane";
 import ChangesPane from "./ChangesPane";
+import LogPane from "./LogPane";
 import AnalysisCard from "./AnalysisCard";
 import { buildCaptionPrompt } from "./figure-caption";
 import { extractFigureRefs } from "./figure-refs";
@@ -418,6 +419,12 @@ export default function App() {
     return refs[0]?.path ?? null;
   }, [shownMessages]);
 
+  // M2-05：运行日志面板要的 tool 列表（保持会话顺序）
+  const sessionTools = useMemo(
+    () => shownMessages.filter((m) => m.kind === "tool") as unknown as ToolItem[],
+    [shownMessages],
+  );
+
   const analysisSummary = useMemo(() => {
     const last = latestRunCode(shownMessages as Array<{ kind: string; name?: string; args?: string; result?: string }>);
     return last ? summarizeAnalysis({ name: "run_code", args: last.args, result: last.result }) : null;
@@ -620,6 +627,8 @@ export default function App() {
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [fileInfo, setFileInfo] = useState<FileStatResult | null>(null);
   const [preview, setPreview] = useState<FileReadResult | null>(null);
+  /** M2-06：预览要定位到的行 */
+  const [previewLine, setPreviewLine] = useState<number | null>(null);
   const [modelError, setModelError] = useState<ModelErrorInfo | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   /** `@` 补全：start 是 `@` 的下标，query 是 `@` 后面已经敲的部分 */
@@ -1470,6 +1479,12 @@ export default function App() {
     void selectFile(path);
   }
 
+  /** M2-06：从日志里的 `path:line` 跳过去 */
+  function openFileAtLine(path: string, line: number) {
+    revealInTree(path);
+    void selectFile(path, line);
+  }
+
   /** 产物面板的「在文件中显示」：先逐级展开父目录，再选中并预览 */
   function revealInTree(path: string) {
     const segments = path.split("/").filter(Boolean);
@@ -1519,7 +1534,8 @@ export default function App() {
     }
   }, [expandedDirs, workspace?.root]);
 
-  async function selectFile(path: string) {
+  async function selectFile(path: string, line?: number) {
+    setPreviewLine(line ?? null);
     setPreviewLoading(true);
     const [info, content] = await Promise.all([
       window.api.statFile(path).catch(() => null),
@@ -3732,7 +3748,7 @@ export default function App() {
                   {formatSize(preview.size)}
                   {fileInfo?.mtime ? ` · ${new Date(fileInfo.mtime).toLocaleString()}` : ""}
                 </div>
-                <FilePreview result={preview} />
+                <FilePreview result={preview} focusLine={previewLine} />
               </div>
             )}
             <div className="dock-note">只读。不列 .git、node_modules、.omcp。</div>
@@ -3760,6 +3776,13 @@ export default function App() {
         data: <DataPane active={dockOpen && ui.dockTab === "data"} />,
         literature: <LiteraturePane active={dockOpen && ui.dockTab === "literature"} />,
         changes: <ChangesPane active={dockOpen && ui.dockTab === "changes"} />,
+        terminal: (
+          <LogPane
+            active={dockOpen && ui.dockTab === "terminal"}
+            tools={sessionTools}
+            onOpenFile={openFileAtLine}
+          />
+        ),
         }}
       />
       {overlay && (

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { FileReadResult } from "@oh-my-coding-pi/shared";
 import { parseDelimited } from "./delimited";
 
@@ -10,7 +11,21 @@ function extOf(path: string): string {
   return cut > 0 ? name.slice(cut + 1).toLowerCase() : "";
 }
 
-export default function FilePreview({ result }: { result: FileReadResult }) {
+export default function FilePreview({
+  result,
+  focusLine,
+}: {
+  result: FileReadResult;
+  /** 定位到某一行（M2-06）；给了就按行渲染并高亮 */
+  focusLine?: number | null;
+}) {
+  const boxRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (focusLine == null) return;
+    const el = boxRef.current?.querySelector(".preview-line.focus");
+    el?.scrollIntoView({ block: "center" });
+  }, [focusLine, result]);
   if (result.kind === "too-large" || result.kind === "binary") {
     return <div className="preview-note">{result.error || "无法预览"}</div>;
   }
@@ -54,6 +69,21 @@ export default function FilePreview({ result }: { result: FileReadResult }) {
   if (!text) return <div className="preview-note">空文件</div>;
 
   const clipped = text.length > DISPLAY_CHARS ? text.slice(0, DISPLAY_CHARS) : text;
+
+  // 需要定位到行时按行渲染（只在这种时候，避免大文件每次都拆行）
+  if (focusLine != null) {
+    const lines = clipped.split("\n");
+    return (
+      <div className="preview-lines" ref={boxRef}>
+        {lines.map((line, i) => (
+          <div key={i} className={`preview-line${i + 1 === focusLine ? " focus" : ""}`} data-line={i + 1}>
+            {line || " "}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <>
       <pre className="preview-text">{clipped}</pre>
