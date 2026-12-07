@@ -114,6 +114,7 @@ type P1Api = Pick<
   | "loadRoute"
   | "saveRoute"
   | "exportRoute"
+  | "saveTextFile"
   | "getPlanStatus"
   | "setPlanMode"
   | "approvePlan"

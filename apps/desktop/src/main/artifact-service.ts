@@ -1,5 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { randomBytes } from "node:crypto";
+import type { ArtifactRepro } from "@oh-my-coding-pi/shared";
+
 import { pathsFromToolResult, type ArtifactLedger, type ArtifactListResult } from "./artifact-ledger.ts";
 
 /**
@@ -18,17 +20,43 @@ export class ArtifactService {
   private readonly session: () => string;
   /** P1b2c：runtime token → 该 runtime 的 workspace */
   private readonly resolve?: (token: string) => { runtimeId: string; workspace: string } | undefined;
+  /** M1-05：扩展只报工具与入参，模型/权限要由主进程补 */
+  private readonly repro?: () => Pick<ArtifactRepro, "model" | "policy">;
 
   constructor(
     ledger: ArtifactLedger,
     workspace: () => string | null,
     session: () => string,
     resolve?: (token: string) => { runtimeId: string; workspace: string } | undefined,
+    repro?: () => Pick<ArtifactRepro, "model" | "policy">,
   ) {
     this.ledger = ledger;
     this.workspace = workspace;
     this.session = session;
     this.resolve = resolve;
+    this.repro = repro;
+  }
+
+  /** 上下文失败绝不影响记账：拿不到就不写这几个字段。 */
+  private reproFor(tool: string, input: Record<string, unknown>): ArtifactRepro | undefined {
+    let base: Pick<ArtifactRepro, "model" | "policy"> = {};
+    try {
+      base = this.repro?.() ?? {};
+    } catch {
+      base = {};
+    }
+    const kernel =
+      tool === "run_code" && typeof input.language === "string"
+        ? input.language.trim().toLowerCase() === "r"
+          ? "r"
+          : "python"
+        : undefined;
+    const out: ArtifactRepro = {
+      ...(base.model ? { model: base.model } : {}),
+      ...(base.policy ? { policy: base.policy } : {}),
+      ...(kernel ? { kernel } : {}),
+    };
+    return Object.keys(out).length > 0 ? out : undefined;
   }
 
   async start(): Promise<void> {
@@ -99,6 +127,7 @@ export class ArtifactService {
       const input =
         body.input && typeof body.input === "object" ? (body.input as Record<string, unknown>) : {};
       const { paths, unknown } = pathsFromToolResult(root, tool, input);
+      const repro = this.reproFor(tool, input);
       this.ledger.append({
         ts: new Date().toISOString(),
         session: this.session(),
@@ -106,6 +135,7 @@ export class ArtifactService {
         toolCallId: typeof body.toolCallId === "string" ? body.toolCallId : "",
         paths,
         unknown,
+        ...(repro ? { repro } : {}),
       });
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify({ ok: true, recorded: paths.length, unknown }));

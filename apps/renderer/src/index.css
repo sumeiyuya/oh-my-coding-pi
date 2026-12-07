@@ -3974,11 +3974,19 @@ body.sash-dragging {
 .art-preview-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px 8px;
   padding: 8px 10px;
   border-bottom: 1px solid #eef2f6;
   font-size: 11.5px;
   min-width: 0;
+}
+/* 右坞最窄 280px：按钮和元信息不许被压缩，放不下就换行 */
+.art-preview-head .art-btn,
+.art-preview-head .art-back,
+.art-preview-head .art-preview-meta {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 .art-back {
   flex: none;
@@ -3991,6 +3999,7 @@ body.sash-dragging {
 }
 .art-back:hover { background: #eff6ff; border-color: #bfdbfe; }
 .art-preview-name {
+  flex: 1 1 auto;
   font-weight: 700;
   color: #334155;
   overflow: hidden;
@@ -5019,4 +5028,268 @@ body.sash-dragging {
   flex: 0 0 auto;
   font-size: 10.5px;
   color: var(--muted);
+}
+
+/* M1-04：缩略图可点，点了在产物面板打开 */
+.tool-figure-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: zoom-in;
+}
+.tool-figure-btn img {
+  pointer-events: none;
+}
+.tool-figure-btn:hover img {
+  border-color: var(--accent);
+}
+
+/* M1-05：产物预览里的复现信息 */
+.art-repro {
+  margin-bottom: 10px;
+  padding: 6px 9px;
+  border: 1px solid var(--card-line);
+  border-radius: var(--r-sm);
+  background: var(--card-bg);
+  font-size: 11px;
+}
+.art-repro summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 11px;
+}
+.art-repro dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  margin: 6px 0 0;
+}
+.art-repro dt {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.art-repro dd {
+  margin: 0;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+}
+.art-repro-note {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+/* M1-06：文献面板 */
+.lit {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 8px;
+}
+.lit-list-head,
+.lit-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text);
+  min-width: 0;
+}
+.lit-count {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.lit-spacer {
+  flex: 1;
+}
+.lit-btn,
+.lit-back {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  border-radius: var(--r-sm);
+  padding: 2px 8px;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.lit-btn:hover,
+.lit-back:hover {
+  background: var(--hover);
+}
+.lit-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lit-meta {
+  flex: 0 0 auto;
+  font-size: 10.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.lit-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lit-row {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.lit-row:hover {
+  background: var(--hover);
+}
+.lit-row-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lit-kind {
+  flex: 0 0 auto;
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 0 5px;
+}
+.lit-doi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.lit-doi-link {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--link);
+  border-radius: var(--r-sm);
+  padding: 1px 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  cursor: pointer;
+}
+.lit-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.lit-md {
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+.lit-text {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  white-space: pre-wrap;
+  color: var(--code-text);
+}
+
+/* PDF 内嵌 */
+.pdf {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pdf-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.pdf-btn {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  border-radius: var(--r-sm);
+  padding: 2px 8px;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.pdf-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.pdf-page {
+  font-variant-numeric: tabular-nums;
+}
+.pdf-canvas-wrap {
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--panel);
+  padding: 6px;
+}
+.pdf-canvas-wrap canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.pdf-note {
+  padding: 10px 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* M1-07：已接行为的 chip 用按钮样式，和只展示的 chip 区分开。
+   注意 `.composer button` 会把发送按钮的深色底套到这里的 button 上，必须显式盖回来。 */
+.composer .mode-chip-action {
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--bg);
+  color: var(--muted);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.composer .mode-chip-action:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--bg);
+}
+
+/* M1-08：数据字典导出按钮 */
+.data-export {
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  border-radius: var(--r-sm);
+  padding: 1px 7px;
+  font: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+.data-export:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }

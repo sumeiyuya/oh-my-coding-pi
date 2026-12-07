@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, appendFileSync, readFileSync, statSync, readdirSync } from "node:fs";
 import { dirname, extname, isAbsolute, join, normalize, relative, resolve, sep } from "node:path";
-import type { ArtifactItem, ArtifactKind, ArtifactListResult } from "@oh-my-coding-pi/shared";
+import type { ArtifactItem, ArtifactKind, ArtifactListResult, ArtifactRepro } from "@oh-my-coding-pi/shared";
 
 /**
  * 产物账本（参考 DAWN 的 listArtifacts 语义）。
@@ -23,6 +23,8 @@ export interface LedgerEntry {
   paths: string[];
   /** 这次调用的产出无法枚举（bash / run_code / 自定义工具） */
   unknown: boolean;
+  /** M1-05：当时的模型 / 权限 / 内核；老条目没有这个字段 */
+  repro?: ArtifactRepro;
 }
 
 const KIND_BY_EXT: Record<string, ArtifactKind> = {
@@ -208,6 +210,7 @@ export class ArtifactLedger {
           origin: "run",
           tool: e.tool,
           ts: e.ts,
+          ...(e.repro ? { repro: e.repro } : {}),
         });
       }
     }

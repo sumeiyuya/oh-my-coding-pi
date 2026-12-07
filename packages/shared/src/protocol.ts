@@ -1090,7 +1090,7 @@ export interface FileStatResult {
 }
 
 /** 预览只返回渲染需要的东西，不把源文件整个搬给界面 */
-export type FileReadKind = "text" | "image" | "binary" | "too-large";
+export type FileReadKind = "text" | "image" | "pdf" | "binary" | "too-large";
 
 export interface FileReadResult {
   path: string;
@@ -1100,6 +1100,8 @@ export interface FileReadResult {
   text?: string;
   /** image 时为 data URL */
   dataUrl?: string;
+  /** pdf 时为原始字节的 base64（交给 pdfjs 解析） */
+  dataBase64?: string;
   mime?: string;
   /** too-large / binary 的原因，直接显示给用户 */
   error?: string;
@@ -1442,6 +1444,15 @@ export interface PreloadApi {
   loadRoute(): Promise<RouteLoadResult>;
   saveRoute(doc: RouteDoc): Promise<RouteLoadResult & { ok: boolean }>;
   exportRoute(): Promise<{ path: string | null; error?: string }>;
+  /**
+   * 弹系统保存对话框，把文本写到用户选的位置。
+   * 取消时 path 为 null；路径由用户显式选择，主进程不再限制必须落在工作区。
+   */
+  saveTextFile(input: {
+    defaultName: string;
+    content: string;
+    extensions?: string[];
+  }): Promise<{ path: string | null; error?: string }>;
   getPlanStatus(): Promise<PlanGateStatus>;
   setPlanMode(enabled: boolean): Promise<PlanGateStatus>;
   approvePlan(planPath: string): Promise<PlanGateStatus>;
@@ -1698,6 +1709,16 @@ export type IpcEvent =
 /** 产物（参考 DAWN 的产物契约）：账本记的 + 约定目录扫出来的。 */
 export type ArtifactKind = "code" | "markdown" | "text" | "image" | "data" | "other";
 
+/** 一次产出的“复现信息”：不够完整也没关系，缺的字段不写。 */
+export interface ArtifactRepro {
+  /** 生成时的模型标签，如 "opencode-go/deepseek-v4.1-flash" */
+  model?: string;
+  /** 当时的权限档：deny-risky / ask-risky / allow-all */
+  policy?: string;
+  /** 执行内核语言（run_code 才有） */
+  kernel?: "python" | "r";
+}
+
 export interface ArtifactItem {
   /** 工作区相对路径，统一 / 分隔 */
   path: string;
@@ -1711,6 +1732,8 @@ export interface ArtifactItem {
   origin: "run" | "observed";
   tool?: string;
   ts?: string;
+  /** 只有 origin="run" 且当时能拿到上下文时才有（M1-05） */
+  repro?: ArtifactRepro;
 }
 
 export interface ArtifactListResult {

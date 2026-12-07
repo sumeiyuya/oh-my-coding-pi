@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { MODE_UI, MODE_UI_ORDER, getModeUi } from "../src/modes/registry.ts";
 
-const ALLOWED_TABS = ["files", "notebook", "artifacts", "run", "data"];
+const ALLOWED_TABS = ["files", "notebook", "artifacts", "run", "data", "literature"];
 
 test("四套模式配置齐全且顺序稳定", () => {
   assert.deepEqual([...MODE_UI_ORDER], ["research", "developer", "office", "creative"]);
@@ -72,11 +72,12 @@ test("skillPack 预留 ID，且按模式分隔", () => {
   assert.equal(getModeUi("creative"), MODE_UI.creative);
 });
 
-test("四套输入区 chips 各不相同，且每套 3–5 个", () => {
+test("四套输入区 chips 各不相同，且每套 3–6 个", () => {
   const signatures = MODE_UI_ORDER.map((id) => MODE_UI[id].chips.map((c) => c.label).join("|"));
   assert.equal(new Set(signatures).size, 4);
   for (const id of MODE_UI_ORDER) {
     const n = MODE_UI[id].chips.length;
-    assert.ok(n >= 3 && n <= 5, `${id} chips=${n}`);
+    // 科研 6 个（M1-07 加「图注」），其余 4 个；上限放到 6 是为了提示真正失控的增长
+    assert.ok(n >= 3 && n <= 6, `${id} chips=${n}`);
   }
 });

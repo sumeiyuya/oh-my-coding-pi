@@ -16,6 +16,12 @@ import { pickPreviewKind } from "./artifact-preview";
  * - 产出无法枚举的运行次数要显式说出来（「另有 N 次运行产出未知」）。
  */
 
+const POLICY_LABEL: Record<string, string> = {
+  "deny-risky": "自动拦截",
+  "ask-risky": "请求批准",
+  "allow-all": "完全访问",
+};
+
 const KIND_LABEL: Record<string, string> = {
   code: "CODE",
   markdown: "MARKDOWN",
@@ -35,10 +41,16 @@ function formatSize(bytes: number | null): string {
 export default function ArtifactsPane({
   active,
   onReveal,
+  focus,
 }: {
   active: boolean;
   /** 主动跳到「文件」页签并预览（原来的行为，现在是次级出口） */
   onReveal: (path: string) => void;
+  /**
+   * 外部要求选中某个产物（M1-04 产物联动）。
+   * 用 seq 而不是纯 path：同一张图从列表返回后再点，也要能再打开一次。
+   */
+  focus?: { path: string; seq: number } | null;
 }) {
   const [data, setData] = useState<ArtifactListResult | null>(null);
   const [loading, setLoading] = useState(false);
@@ -98,6 +110,18 @@ export default function ArtifactsPane({
     }
   }, []);
 
+  // M1-04：外部要求选中某个产物。数据未到时先等，到了再匹配；
+  // 找不到或已失效则回落到文件页签，不静默放弃。
+  const handledFocus = useRef(0);
+  useEffect(() => {
+    if (!focus?.path || !data) return;
+    if (handledFocus.current === focus.seq) return;
+    handledFocus.current = focus.seq;
+    const item = data.artifacts.find((a) => a.path === focus.path);
+    if (item?.exists) void open(item);
+    else onReveal(focus.path);
+  }, [focus, data, open, onReveal]);
+
   // Esc 关闭预览；只在面板可见且有选中项时接管
   useEffect(() => {
     if (!active || !selected) return;
@@ -151,6 +175,31 @@ export default function ArtifactsPane({
           </button>
         </div>
         <div className="art-preview-body">
+          {/* M1-05：这次产出是用什么模型、什么权限、哪个内核跑出来的 */}
+          {selected.origin === "run" ? (
+            <details className="art-repro">
+              <summary>复现信息</summary>
+              <dl>
+                <dt>模型</dt>
+                <dd>{selected.repro?.model ?? "—"}</dd>
+                <dt>权限</dt>
+                <dd>
+                  {selected.repro?.policy
+                    ? `${POLICY_LABEL[selected.repro.policy] ?? selected.repro.policy}（${selected.repro.policy}）`
+                    : "—"}
+                </dd>
+                <dt>内核</dt>
+                <dd>{selected.repro?.kernel ?? "—"}</dd>
+                <dt>时间</dt>
+                <dd>{selected.ts ? new Date(selected.ts).toLocaleString() : "—"}</dd>
+              </dl>
+              {!selected.repro && (
+                <p className="art-repro-note">这条产出早于复现信息上线，只保留了工具与时间。</p>
+              )}
+            </details>
+          ) : (
+            <p className="art-repro-note">这条来自目录扫描，没有对应的运行记录。</p>
+          )}
           {fileLoading && <div className="art-preview-note">读取中…</div>}
           {!fileLoading && fileError && <div className="art-preview-note">{fileError}</div>}
           {!fileLoading && !fileError && file && kind === "markdown" && (

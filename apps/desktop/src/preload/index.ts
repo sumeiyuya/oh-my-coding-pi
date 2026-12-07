@@ -200,6 +200,7 @@ contextBridge.exposeInMainWorld("api", {
   checkUpdate: (): Promise<unknown> => ipcRenderer.invoke("update:check"),
   exportDiagnostics: (): Promise<string | null> => ipcRenderer.invoke("diag:export"),
   openExternal: (url: string): Promise<unknown> => ipcRenderer.invoke("shell:open-external", url),
+  saveTextFile: (input: unknown): Promise<unknown> => ipcRenderer.invoke("dialog:save-text", input),
   signalReady: (): void => ipcRenderer.send("app:ready"),
   /* MCP（P1） */
   listMcpServers: (): Promise<unknown> => ipcRenderer.invoke("mcp:list"),

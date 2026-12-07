@@ -24,7 +24,13 @@ import { loadFigure, type FigureState } from "./figure-load";
  * - 正在跑的组头显示「正在运行 · <可执行名>」+ 转圈。
  */
 
-export default function ToolGroup({ tools }: { tools: ToolItem[] }) {
+export default function ToolGroup({
+  tools,
+  onOpenFigure,
+}: {
+  tools: ToolItem[];
+  onOpenFigure?: (path: string) => void;
+}) {
   const summary = summarizeTools(tools);
   const [open, setOpen] = useState(false);
   const runningId = summary.running?.id ?? null;
@@ -85,7 +91,7 @@ export default function ToolGroup({ tools }: { tools: ToolItem[] }) {
       {open && (
         <div className="tool-group-body">
           {tools.map((t) => (
-            <ToolRow key={t.id} item={t} />
+            <ToolRow key={t.id} item={t} onOpenFigure={onOpenFigure} />
           ))}
         </div>
       )}
@@ -93,7 +99,7 @@ export default function ToolGroup({ tools }: { tools: ToolItem[] }) {
   );
 }
 
-function ToolRow({ item }: { item: ToolItem }) {
+function ToolRow({ item, onOpenFigure }: { item: ToolItem; onOpenFigure?: (path: string) => void }) {
   const [open, setOpen] = useState(false);
   const [full, setFull] = useState(false);
   const ms =
@@ -158,7 +164,18 @@ function ToolRow({ item }: { item: ToolItem }) {
                 <figure key={f.path} className="tool-figure">
                   <figcaption title={f.path}>{f.name}</figcaption>
                   {f.url ? (
-                    <img src={f.url} alt={f.name} loading="lazy" />
+                    onOpenFigure ? (
+                      <button
+                        type="button"
+                        className="tool-figure-btn"
+                        title={`在产物里打开 ${f.path}`}
+                        onClick={() => onOpenFigure(f.path)}
+                      >
+                        <img src={f.url} alt={f.name} loading="lazy" />
+                      </button>
+                    ) : (
+                      <img src={f.url} alt={f.name} loading="lazy" />
+                    )
                   ) : (
                     <div className="tool-figure-miss">图片已不存在</div>
                   )}

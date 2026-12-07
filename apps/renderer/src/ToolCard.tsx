@@ -23,6 +23,7 @@ function ToolCardView({
   endedAt,
   isError,
   interrupted,
+  onOpenFigure,
 }: {
   name: string;
   args: string;
@@ -32,6 +33,8 @@ function ToolCardView({
   endedAt?: number;
   isError?: boolean;
   interrupted?: boolean;
+  /** 点缩略图 → 在产物面板里打开（M1-04） */
+  onOpenFigure?: (path: string) => void;
 }) {
   // 单条报错默认展开：只有一个工具时，把它藏起来等于把唯一的线索藏起来
   const [open, setOpen] = useState(Boolean(isError) && !interrupted);
@@ -109,7 +112,18 @@ function ToolCardView({
                   <figure key={f.path} className="tool-figure">
                     <figcaption title={f.path}>{f.name}</figcaption>
                     {f.url ? (
-                      <img src={f.url} alt={f.name} loading="lazy" />
+                      onOpenFigure ? (
+                        <button
+                          type="button"
+                          className="tool-figure-btn"
+                          title={`在产物里打开 ${f.path}`}
+                          onClick={() => onOpenFigure(f.path)}
+                        >
+                          <img src={f.url} alt={f.name} loading="lazy" />
+                        </button>
+                      ) : (
+                        <img src={f.url} alt={f.name} loading="lazy" />
+                      )
                     ) : (
                       <div className="tool-figure-miss">图片已不存在</div>
                     )}

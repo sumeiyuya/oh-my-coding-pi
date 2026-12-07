@@ -16,7 +16,10 @@ import RightDock from "./RightDock";
 import { DOCK_PANEL_DEFS, dockPanelLabel } from "./dock/panels";
 import ArtifactsPane from "./ArtifactsPane";
 import DataPane from "./DataPane";
+import LiteraturePane from "./LiteraturePane";
 import AnalysisCard from "./AnalysisCard";
+import { buildCaptionPrompt } from "./figure-caption";
+import { extractFigureRefs } from "./figure-refs";
 import { latestRunCode, summarizeAnalysis } from "./analysis-summary";
 import QueueBar from "./QueueBar";
 import { EMPTY_QUEUE, flattenQueue, joinTakeBack, planRedirect, removeQueuedMessages, type QueueSnapshot } from "./queue";
@@ -407,6 +410,13 @@ export default function App() {
    */
   const shownMessages = pickMessages(transcriptPreview, currentFile, messages) as Msg[];
   // M1-03：会话级摘要。只读最近一次 run_code，抽不到就是 null（不占位）
+  // 最近一次 run_code 产出的第一张图：图注模板要带路径
+  const latestFigure = useMemo(() => {
+    const last = latestRunCode(shownMessages as Array<{ kind: string; name?: string; args?: string; result?: string }>);
+    const refs = last?.result ? extractFigureRefs(last.result) : [];
+    return refs[0]?.path ?? null;
+  }, [shownMessages]);
+
   const analysisSummary = useMemo(() => {
     const last = latestRunCode(shownMessages as Array<{ kind: string; name?: string; args?: string; result?: string }>);
     return last ? summarizeAnalysis({ name: "run_code", args: last.args, result: last.result }) : null;
@@ -2477,6 +2487,35 @@ export default function App() {
     void send(busy ? (redirect ? "steer" : "followUp") : "prompt");
   }
 
+  // M1-04：工具卡里的图点一下，右坞切到产物并选中它
+  const [artifactFocus, setArtifactFocus] = useState<{ path: string; seq: number } | null>(null);
+  const artifactSeq = useRef(0);
+  // M1-07：把图注要求追加到输入框，不覆盖已有内容
+  const insertCaptionPrompt = useCallback(() => {
+    const text = buildCaptionPrompt({
+      figurePath: latestFigure,
+      n: analysisSummary?.n ?? null,
+      model: analysisSummary?.model ?? null,
+      r2: analysisSummary?.r2 ?? null,
+      p: analysisSummary?.p ?? null,
+    });
+    setInput((cur) => {
+      const trimmed = cur.replace(/\s+$/, "");
+      return trimmed ? `${trimmed}\n\n${text}` : text;
+    });
+    requestAnimationFrame(() => textareaRef.current?.focus());
+  }, [latestFigure, analysisSummary]);
+
+  const revealArtifact = useCallback((path: string) => {
+    artifactSeq.current += 1;
+    setDockOpen(true);
+    saveUiState({ dockOpen: true });
+    // 不调 setDockTab：它在下面才定义，这里直接写状态，避免闭包依赖
+    setUi((cur) => (cur.dockTab === "artifacts" ? cur : { ...cur, dockTab: "artifacts" }));
+    saveUiState({ dockTab: "artifacts" });
+    setArtifactFocus({ path, seq: artifactSeq.current });
+  }, []);
+
   const setDockTab = (tab: DockPanelId) => {
     setUi((cur) => (cur.dockTab === tab ? cur : { ...cur, dockTab: tab }));
     saveUiState({ dockTab: tab });
@@ -3316,7 +3355,7 @@ export default function App() {
             (m) => (m.kind === "tool" ? m.id : String(m.kind)),
           ).map((block) => {
             if (block.kind === "group") {
-              return <ToolGroup key={block.key} tools={block.items as ToolItem[]} />;
+              return <ToolGroup key={block.key} tools={block.items as ToolItem[]} onOpenFigure={revealArtifact} />;
             }
             const m = block.item;
             const i = block.index;
@@ -3375,6 +3414,7 @@ export default function App() {
                   args={m.args}
                   done={m.done}
                   result={m.result}
+                  onOpenFigure={revealArtifact}
                   {...(m.startedAt !== undefined ? { startedAt: m.startedAt } : {})}
                   {...(m.endedAt !== undefined ? { endedAt: m.endedAt } : {})}
                   {...(m.isError ? { isError: true } : {})}
@@ -3502,11 +3542,23 @@ export default function App() {
             </div>
           )}
           <div className="mode-chips" role="group" aria-label={`${modeUi.label}模式快捷入口`}>
-            {modeUi.chips.map((chip) => (
-              <span className="mode-chip" key={chip.id} title={chip.label}>
-                {chip.label}
-              </span>
-            ))}
+            {modeUi.chips.map((chip) =>
+              chip.action === "caption" ? (
+                <button
+                  type="button"
+                  className="mode-chip mode-chip-action"
+                  key={chip.id}
+                  title="把中英双语图注的要求插进输入框（不覆盖已有文字）"
+                  onClick={insertCaptionPrompt}
+                >
+                  {chip.label}
+                </button>
+              ) : (
+                <span className="mode-chip" key={chip.id} title={chip.label}>
+                  {chip.label}
+                </span>
+              ),
+            )}
           </div>
           <div className="composer-input">
             <UploadMenu onPick={(kind) => void pickUpload(kind)} disabled={!workspace} />
@@ -3689,6 +3741,7 @@ export default function App() {
           <ArtifactsPane
             active={dockOpen && ui.dockTab === "artifacts"}
             onReveal={revealInTree}
+            focus={artifactFocus}
           />
         ),
         run: (
@@ -3704,6 +3757,7 @@ export default function App() {
         ),
         notebook: <Notebook />,
         data: <DataPane active={dockOpen && ui.dockTab === "data"} />,
+        literature: <LiteraturePane active={dockOpen && ui.dockTab === "literature"} />,
         }}
       />
       {overlay && (

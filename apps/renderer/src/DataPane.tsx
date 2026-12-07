@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FileEntry } from "@oh-my-coding-pi/shared";
 
 import { parseDelimited, type ParsedTable } from "./delimited";
-import { tableStats, type TableStats } from "./column-stats";
+import { fmtNumber, tableStats, type TableStats } from "./column-stats";
 import { displayName, pickScanStep, sortTables } from "./table-scan";
+import { buildDictionary, dictionaryFileName } from "./data-dictionary";
 
 /**
  * 数据面板（M1-01）。
@@ -26,15 +27,6 @@ function extOf(path: string): string {
   const name = path.split("/").pop() ?? path;
   const cut = name.lastIndexOf(".");
   return cut > 0 ? name.slice(cut + 1).toLowerCase() : "";
-}
-
-/** 数字太长会把面板撑破：大数走科学计数，其余最多 3 位小数。 */
-export function fmtNumber(n: number): string {
-  if (!Number.isFinite(n)) return "—";
-  if (n === 0) return "0";
-  const abs = Math.abs(n);
-  if (abs >= 1e5 || abs < 1e-3) return n.toExponential(2);
-  return String(Number(n.toFixed(3)));
 }
 
 function fmtPercent(rate: number): string {
@@ -89,6 +81,7 @@ export default function DataPane({ active }: { active: boolean }) {
   const [selected, setSelected] = useState<string>("");
   const [table, setTable] = useState<ParsedTable | null>(null);
   const [view, setView] = useState<"stats" | "table">("stats");
+  const [saved, setSaved] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -135,6 +128,19 @@ export default function DataPane({ active }: { active: boolean }) {
 
   const stats: TableStats | null = useMemo(() => (table ? tableStats(table) : null), [table]);
 
+  // M1-08：导出当前列的统计为数据字典；路径由系统保存对话框决定
+  const exportDictionary = useCallback(async () => {
+    if (!stats || !selected) return;
+    const res = await window.api.saveTextFile({
+      defaultName: dictionaryFileName(selected),
+      content: buildDictionary(stats, { source: selected }),
+      extensions: ["md"],
+    });
+    if (res.path) setSaved(`已保存：${res.path}`);
+    else if (res.error) setSaved(`保存失败：${res.error}`);
+    else setSaved("");
+  }, [stats, selected]);
+
   if (!sources.length) {
     return (
       <div className="data-pane">
@@ -173,6 +179,14 @@ export default function DataPane({ active }: { active: boolean }) {
               {stats.rows} 行 × {table.width} 列
               {stats.truncated && ` · 只取前 ${stats.rows} 行`}
             </span>
+            <button
+              type="button"
+              className="data-export"
+              onClick={() => void exportDictionary()}
+              title="把列统计导出为 Markdown 数据字典"
+            >
+              导出字典
+            </button>
             <span className="data-view" role="group" aria-label="查看方式">
               <button
                 type="button"
@@ -192,6 +206,8 @@ export default function DataPane({ active }: { active: boolean }) {
               </button>
             </span>
           </div>
+
+          {saved && <div className="dock-note">{saved}</div>}
 
           {view === "stats" ? (
           <div className="data-cols">

@@ -127,6 +127,15 @@ function topValues(values: string[]): Array<{ value: string; count: number }> {
     .map(([value, count]) => ({ value, count }));
 }
 
+/** 数字太长会把面板撑破：大数走科学计数，其余最多 3 位小数。 */
+export function fmtNumber(n: number): string {
+  if (!Number.isFinite(n)) return "—";
+  if (n === 0) return "0";
+  const abs = Math.abs(n);
+  if (abs >= 1e5 || abs < 1e-3) return n.toExponential(2);
+  return String(Number(n.toFixed(3)));
+}
+
 /** 表头清洗：空名回退「第 N 列」，重名追加 #2、#3。 */
 function headerName(raw: string | undefined, index: number, seen: Map<string, number>): string {
   const base = (raw ?? "").trim() || `第 ${index + 1} 列`;

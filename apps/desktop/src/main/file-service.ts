@@ -18,6 +18,8 @@ const MAX_ENTRIES = 1000;
 /** 文本 / 图片预览上限 */
 export const TEXT_MAX_BYTES = 2 * 1024 * 1024;
 export const IMAGE_MAX_BYTES = 8 * 1024 * 1024;
+/** PDF 单独一档：要整份送给 pdfjs 解析，限制比文本宽 */
+export const PDF_MAX_BYTES = 20 * 1024 * 1024;
 
 /** 只认能安全用 <img> 显示的位图。SVG 按文本处理，不当图片渲染。 */
 const IMAGE_MIME: Record<string, string> = {
@@ -201,6 +203,24 @@ export function readWorkspaceFile(root: string, relPath: string): FileReadResult
         mime: imageMime,
         dataUrl: `data:${imageMime};base64,${buf.toString("base64")}`,
       };
+    } catch {
+      return { path: target.rel, kind: "binary", size, error: "读不到这个文件" };
+    }
+  }
+
+  // PDF 走单独分支：它不是文本、不是图片，但可以交给 pdfjs 解析
+  if (ext === ".pdf") {
+    if (size > PDF_MAX_BYTES) {
+      return {
+        path: target.rel,
+        kind: "too-large",
+        size,
+        error: `PDF ${size.toLocaleString("en-US")} 字节，超过 20 MB 上限`,
+      };
+    }
+    try {
+      const buf = readFileSync(target.abs);
+      return { path: target.rel, kind: "pdf", size, dataBase64: buf.toString("base64") };
     } catch {
       return { path: target.rel, kind: "binary", size, error: "读不到这个文件" };
     }

@@ -9,10 +9,10 @@ import {
 import { CORE_DOCK_TABS, DOCK_PANEL_DEFS, dockPanelLabel } from "../src/dock/panels.ts";
 
 test("核心页签顺序：四个 M0 页在前，M1 的 data 追在后", () => {
-  assert.deepEqual([...CORE_DOCK_PANEL_IDS], ["files", "notebook", "artifacts", "run", "data"]);
+  assert.deepEqual([...CORE_DOCK_PANEL_IDS], ["files", "notebook", "artifacts", "run", "data", "literature"]);
   assert.deepEqual(
     CORE_DOCK_TABS.map((t) => t.id),
-    ["files", "notebook", "artifacts", "run", "data"],
+    ["files", "notebook", "artifacts", "run", "data", "literature"],
   );
   assert.deepEqual(
     CORE_DOCK_TABS.slice(0, 4).map((t) => t.label),

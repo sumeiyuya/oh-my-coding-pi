@@ -18,6 +18,8 @@ export interface ComposerChip {
   /** 稳定标识；M0-08 接行为时用它分发，不用中文 label 当键 */
   id: string;
   label: string;
+  /** 已接上行为时才写；没有这个字段的 chip 仍只做展示（M1-07 起） */
+  action?: "caption";
 }
 
 export interface ModeUi {
@@ -50,13 +52,14 @@ export const MODE_UI: Record<ModeId, ModeUi> = {
     en: "Lab",
     defaultTheme: "quiet",
     icon: "flask",
-    dockTabs: ["files", "data", "notebook", "artifacts", "run"],
+    dockTabs: ["files", "data", "literature", "notebook", "artifacts", "run"],
     chips: [
       { id: "py", label: "py" },
       { id: "r", label: "R" },
       { id: "data", label: "数据" },
       { id: "cite", label: "引用" },
       { id: "plot", label: "出图" },
+      { id: "caption", label: "图注", action: "caption" },
     ],
     skillPack: "builtin/research",
   },

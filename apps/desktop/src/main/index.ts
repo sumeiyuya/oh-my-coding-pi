@@ -2539,6 +2539,48 @@ ipcMain.handle("route:save", (_event, doc: RouteDoc): RouteLoadResult & { ok: bo
 
 ipcMain.handle("route:export", () => (workspaceRoot ? exportRoute(workspaceRoot) : { path: null, error: "没有打开工作区" }));
 
+/**
+ * M1-08：把一段文本存到用户选的位置。
+ *
+ * 走系统保存对话框，覆盖确认交给 Windows 原生对话框；主进程只负责写。
+ * 默认目录是工作区的 data/processed/，没开工作区时退到「文档」。
+ */
+ipcMain.handle(
+  "dialog:save-text",
+  async (
+    _event,
+    input: { defaultName?: unknown; content?: unknown; extensions?: unknown },
+  ): Promise<{ path: string | null; error?: string }> => {
+    const rawName = typeof input?.defaultName === "string" ? input.defaultName : "export.md";
+    const defaultName = basename(rawName).replace(/[\/:*?"<>|]/g, "-").slice(0, 120) || "export.md";
+    const content = typeof input?.content === "string" ? input.content : "";
+    const extensions = Array.isArray(input?.extensions)
+      ? input.extensions
+          .filter((e): e is string => typeof e === "string" && /^[a-z0-9]{1,10}$/i.test(e))
+          .slice(0, 4)
+      : ["md"];
+
+    const dir = workspaceRoot ? join(workspaceRoot, "data", "processed") : app.getPath("documents");
+    try {
+      mkdirSync(dir, { recursive: true });
+    } catch {
+      // 建不出来就让对话框自己选目录
+    }
+
+    const res = await dialog.showSaveDialog(win!, {
+      defaultPath: join(dir, defaultName),
+      filters: [{ name: "文本", extensions: extensions.length > 0 ? extensions : ["md"] }],
+    });
+    if (res.canceled || !res.filePath) return { path: null };
+    try {
+      writeFileSync(res.filePath, content, "utf8");
+      return { path: res.filePath };
+    } catch (err) {
+      return { path: null, error: (err as Error).message };
+    }
+  },
+);
+
 ipcMain.handle("plan:status", (): PlanGateStatus => planStatus());
 
 ipcMain.handle("plan:set", (_event, enabled: boolean): PlanGateStatus => {
@@ -6482,6 +6524,15 @@ app.whenReady().then(async () => {
     (token) => {
       const binding = runtimeManager.services.resolve(token);
       return binding ? { runtimeId: binding.runtimeId, workspace: binding.workspace } : undefined;
+    },
+    // M1-05：产物要能回答「用什么模型、什么权限跑出来的」
+    () => {
+      const model = [appSettings.provider, appSettings.model].filter(Boolean).join("/");
+      const policy = permissionModeFor({ sessionKey: currentSessionFile ?? undefined });
+      return {
+        ...(model ? { model } : {}),
+        ...(policy ? { policy } : {}),
+      };
     },
   );
   await artifactService.start();

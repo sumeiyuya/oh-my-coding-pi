@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -110,4 +110,85 @@ test("没有工作区时给错误，而不是空列表", () => {
   const l = new ArtifactLedger(() => null);
   const res = l.list({ session: "s1" });
   assert.match(res.error ?? "", /没有打开工作区/);
+});
+
+/* ---------------------------------------------------------------- M1-05 复现信息 */
+
+test("带复现字段的记录会带到 ArtifactItem 上", () => {
+  const { root, ledger } = fresh();
+  mkdirSync(join(root, "figures"), { recursive: true });
+  writeFileSync(join(root, "figures", "a.png"), "x");
+  ledger.append({
+    ts: "2026-12-02T01:30:00.000Z",
+    session: "s1",
+    tool: "run_code",
+    toolCallId: "t1",
+    paths: ["figures/a.png"],
+    unknown: false,
+    repro: { model: "p/m", policy: "ask-risky", kernel: "r" },
+  });
+
+  const item = ledger.list({ session: "s1" }).artifacts.find((a) => a.path === "figures/a.png");
+  assert.ok(item);
+  assert.deepEqual(item.repro, { model: "p/m", policy: "ask-risky", kernel: "r" });
+  assert.equal(item.tool, "run_code");
+});
+
+test("老条目没有 repro 时不补默认值", () => {
+  const { root, ledger } = fresh();
+  mkdirSync(join(root, "figures"), { recursive: true });
+  writeFileSync(join(root, "figures", "b.png"), "x");
+  ledger.append({
+    ts: "2026-11-28T10:00:00.000Z",
+    session: "s1",
+    tool: "run_code",
+    toolCallId: "t0",
+    paths: ["figures/b.png"],
+    unknown: false,
+  });
+
+  const item = ledger.list({ session: "s1" }).artifacts.find((a) => a.path === "figures/b.png");
+  assert.ok(item);
+  assert.equal(item.repro, undefined);
+});
+
+test("坏行不影响其余记录", () => {
+  const { root, ledger } = fresh();
+  mkdirSync(join(root, ".omcp"), { recursive: true });
+  mkdirSync(join(root, "figures"), { recursive: true });
+  writeFileSync(join(root, "figures", "a.png"), "x");
+  appendFileSync(join(root, ".omcp", "artifacts.jsonl"), "{不是 json\n", "utf8");
+
+  ledger.append({
+    ts: "2026-12-02T01:30:00.000Z",
+    session: "s1",
+    tool: "run_code",
+    toolCallId: "t2",
+    paths: ["figures/a.png"],
+    unknown: false,
+    repro: { model: "p/m" },
+  });
+
+  const list = ledger.list({ session: "s1" });
+  assert.equal(list.artifacts.filter((a) => a.path === "figures/a.png").length, 1);
+});
+
+test("同一路径出现多次时取最新一条的复现信息", () => {
+  const { root, ledger } = fresh();
+  mkdirSync(join(root, "figures"), { recursive: true });
+  writeFileSync(join(root, "figures", "a.png"), "x");
+  ledger.append({
+    ts: "2026-12-01T00:00:00.000Z",
+    session: "s1", tool: "run_code", toolCallId: "a", paths: ["figures/a.png"], unknown: false,
+    repro: { model: "old/model", kernel: "python" },
+  });
+  ledger.append({
+    ts: "2026-12-02T00:00:00.000Z",
+    session: "s1", tool: "run_code", toolCallId: "b", paths: ["figures/a.png"], unknown: false,
+    repro: { model: "new/model", kernel: "r" },
+  });
+
+  const items = ledger.list({ session: "s1" }).artifacts.filter((a) => a.path === "figures/a.png");
+  assert.equal(items.length, 1);
+  assert.equal(items[0]!.repro?.model, "new/model");
 });
