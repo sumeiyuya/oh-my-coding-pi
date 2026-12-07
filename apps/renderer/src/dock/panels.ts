@@ -22,6 +22,7 @@ export const DOCK_PANEL_DEFS: Record<string, DockPanelDef> = {
   changes: { id: "changes", label: "变更", hint: "工作树与 diff（M2）" },
   docs: { id: "docs", label: "文档", hint: "最近文档与模板（M3）" },
   tasks: { id: "tasks", label: "任务", hint: "待办与截止（M3）" },
+  schedule: { id: "schedule", label: "日程", hint: "ICS 只读导入（M3）" },
   canvas: { id: "canvas", label: "画布", hint: "一页画布（M4）" },
   assets: { id: "assets", label: "素材", hint: "素材库与色板（M4）" },
 };

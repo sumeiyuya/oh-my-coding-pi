@@ -20,6 +20,7 @@ import LiteraturePane from "./LiteraturePane";
 import ChangesPane from "./ChangesPane";
 import DocsPane from "./DocsPane";
 import TasksPane from "./TasksPane";
+import SchedulePane from "./SchedulePane";
 import LogPane from "./LogPane";
 import AnalysisCard from "./AnalysisCard";
 import { buildCaptionPrompt } from "./figure-caption";
@@ -3822,6 +3823,7 @@ export default function App() {
         changes: <ChangesPane active={dockOpen && ui.dockTab === "changes"} />,
         docs: <DocsPane active={dockOpen && ui.dockTab === "docs"} />,
         tasks: <TasksPane active={dockOpen && ui.dockTab === "tasks"} />,
+        schedule: <SchedulePane active={dockOpen && ui.dockTab === "schedule"} />,
         terminal: (
           <LogPane
             active={dockOpen && ui.dockTab === "terminal"}
