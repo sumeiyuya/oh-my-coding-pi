@@ -45,9 +45,10 @@ test("dockTabs 只引用已有面板，且不重复", () => {
   }
 });
 
-test("数据面板只给科研模式（M1 拍板）", () => {
+test("数据面板给科研与办公（M3-08 复用），其余两个模式没有", () => {
   assert.ok(MODE_UI.research.dockTabs.includes("data"));
-  for (const id of MODE_UI_ORDER.slice(1)) {
+  assert.ok(MODE_UI.office.dockTabs.includes("data"), "办公模式复用同一套表格");
+  for (const id of ["developer", "creative"] as const) {
     assert.ok(!MODE_UI[id].dockTabs.includes("data"), `${id} 不应有数据页签`);
   }
 });

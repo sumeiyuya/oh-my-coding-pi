@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { docToMarkdown, type DocCard } from "./doc-card";
+import { buildMailDraft, mailFileName } from "./mail-draft";
 import { copyText } from "./clipboard";
 
 /**
@@ -15,6 +16,17 @@ export default function DocCardView({ card }: { card: DocCard }) {
     const res = (await window.api.exportDocx(card)) as { path: string | null; error?: string };
     if (res.path) setSaved(`已导出：${res.path}`);
     else if (res.error) setSaved(`导出失败：${res.error}`);
+  };
+
+  const exportMail = async () => {
+    const draft = buildMailDraft({ card });
+    const res = (await window.api.saveTextFile({
+      defaultName: mailFileName(draft.subject),
+      content: draft.eml,
+      extensions: ["eml"],
+    })) as { path: string | null; error?: string };
+    if (res.path) setSaved(`已生成邮件草稿：${res.path}`);
+    else if (res.error) setSaved(`生成失败：${res.error}`);
   };
 
   const exportPdf = async () => {
@@ -38,6 +50,14 @@ export default function DocCardView({ card }: { card: DocCard }) {
         </button>
         <button type="button" className="doc-card-btn" onClick={() => void exportPdf()} title="导出为 PDF">
           导出 pdf
+        </button>
+        <button
+          type="button"
+          className="doc-card-btn"
+          onClick={() => void exportMail()}
+          title="生成 .eml 草稿（不发送，你自己贴进邮件客户端）"
+        >
+          邮件草稿
         </button>
       </div>
 

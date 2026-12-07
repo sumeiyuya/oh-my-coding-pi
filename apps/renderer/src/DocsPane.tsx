@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { FileEntry, FileReadResult } from "@oh-my-coding-pi/shared";
 
 import Markdown from "./Markdown";
+import { copyText } from "./clipboard";
 
 /**
  * 文档面板（M3-04）。
@@ -42,6 +43,9 @@ export default function DocsPane({ active }: { active: boolean }) {
   const [file, setFile] = useState<FileReadResult | null>(null);
   const [fileError, setFileError] = useState("");
   const [busy, setBusy] = useState(false);
+  /** M3-09：.omcp/templates/ 下的模板，点了复制内容 */
+  const [templates, setTemplates] = useState<FileEntry[]>([]);
+  const [tplNote, setTplNote] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -66,9 +70,32 @@ export default function DocsPane({ active }: { active: boolean }) {
     }
   }, []);
 
+  const loadTemplates = useCallback(async () => {
+    const res = await window.api.listFiles(".omcp/templates").catch(() => null);
+    if (!res || res.error) {
+      setTemplates([]);
+      return;
+    }
+    setTemplates(res.entries.filter((e) => e.type === "file" && /\.(md|markdown|txt)$/i.test(e.name)));
+  }, []);
+
+  const useTemplate = useCallback(async (entry: FileEntry) => {
+    const res = await window.api.readFile(entry.path);
+    if (res.kind !== "text") {
+      setTplNote(`读不出模板：${res.error ?? res.kind}`);
+      return;
+    }
+    await copyText(res.text ?? "");
+    setTplNote(`已复制模板：${entry.name}`);
+    setTimeout(() => setTplNote(""), 2500);
+  }, []);
+
   useEffect(() => {
-    if (active) void load();
-  }, [active, load]);
+    if (active) {
+      void load();
+      void loadTemplates();
+    }
+  }, [active, load, loadTemplates]);
 
   const open = useCallback(async (entry: FileEntry) => {
     setSelected(entry);
@@ -128,6 +155,24 @@ export default function DocsPane({ active }: { active: boolean }) {
       </div>
 
       {error && <div className="dock-error">{error}</div>}
+
+      {templates.length > 0 && (
+        <div className="docs-tpl">
+          <span className="docs-tpl-label">模板</span>
+          {templates.map((t) => (
+            <button
+              key={t.path}
+              type="button"
+              className="docs-tpl-btn"
+              title={`复制模板内容：${t.path}`}
+              onClick={() => void useTemplate(t)}
+            >
+              {t.name.replace(/\.(md|markdown|txt)$/i, "")}
+            </button>
+          ))}
+          {tplNote && <span className="docs-tpl-note">{tplNote}</span>}
+        </div>
+      )}
 
       {!loading && docs.length === 0 && !error && (
         <div className="dock-empty">

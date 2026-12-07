@@ -86,7 +86,7 @@ export const MODE_UI: Record<ModeId, ModeUi> = {
     defaultTheme: "paper",
     icon: "doc",
     // 文档/任务面板在 M3 加入；先把产物与文件放前面
-    dockTabs: ["files", "docs", "tasks", "schedule", "artifacts", "run"],
+    dockTabs: ["files", "docs", "tasks", "schedule", "data", "artifacts"],
     chips: [
       { id: "doc", label: "文档" },
       { id: "sheet", label: "表格" },

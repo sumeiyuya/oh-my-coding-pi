@@ -6112,3 +6112,34 @@ body.sash-dragging {
   font-size: 10px;
   color: var(--muted);
 }
+
+/* M3-09：文档模板 */
+.docs-tpl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.docs-tpl-label {
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+}
+.docs-tpl-btn {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  border-radius: var(--r-sm);
+  padding: 1px 7px;
+  font: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+.docs-tpl-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.docs-tpl-note {
+  font-size: 10px;
+  color: var(--ok-text);
+}
