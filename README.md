@@ -12,9 +12,9 @@ Windows 桌面科研分析工具：**pi** 负责模型、工具循环、会话�
 
 ## 版本
 
-- 当前版本：**0.8.3**（2026-12-07）
-- 发布说明：[`docs/release-notes-0.8.3.md`](docs/release-notes-0.8.3.md) · 变更日志：[`CHANGELOG.md`](CHANGELOG.md)
-- 安装包：[Release v0.8.3](https://github.com/sumeiyuya/oh-my-coding-pi/releases/tag/v0.8.3)（含 `SHA256SUMS.txt`）
+- 当前版本：**0.8.4**（2026-12-07）
+- 发布说明：[`docs/release-notes-0.8.4.md`](docs/release-notes-0.8.4.md) · 变更日志：[`CHANGELOG.md`](CHANGELOG.md)
+- 安装包：[Release v0.8.4](https://github.com/sumeiyuya/oh-my-coding-pi/releases/tag/v0.8.4)（含 `SHA256SUMS.txt`）
 - 平台：Windows 10/11 x64（按当前用户安装，不需要管理员）
 
 ## 四种模式
@@ -25,7 +25,7 @@ Windows 桌面科研分析工具：**pi** 负责模型、工具循环、会话�
 |---|---|---|---|
 | 科研 | 文件 / 数据 / 文献 / 笔记本 / 产物 / 运行 | py / R / 数据 / 引用 / 出图 / 图注 | 自动拦截 |
 | 开发 | 文件 / 运行 / 产物 / 笔记本 | @文件 / 终端 / 运行 / 测试 | 请求批准 |
-| 办公 | 文件 / 产物 / 运行 / 笔记本 | 文档 / 表格 / 邮件 / 语音 | 自动拦截 |
+| 办公 | 文件 / 文档 / 任务 / 日程 / 数据 / 产物 | 文档 / 表格 / 邮件 / 语音 | 自动拦截 |
 | 创作 | 产物 / 文件 / 笔记本 / 运行 | 图片 / 画布 / 语音 / 引用 | 自动拦截 |
 
 切换：左栏四格，或 `Ctrl/⌘ + 1..4`；首次说明可在「设置 → 外观」重置。细节见 [`docs/modes.md`](docs/modes.md)。
@@ -50,12 +50,12 @@ Windows 桌面科研分析工具：**pi** 负责模型、工具循环、会话�
 
 ## 安装
 
-1. 从 [Release v0.8.3](https://github.com/sumeiyuya/oh-my-coding-pi/releases/tag/v0.8.3) 下载 `oh.my.coding.pi.Setup.0.8.3.exe` 与 `SHA256SUMS.txt`。
+1. 从 [Release v0.8.4](https://github.com/sumeiyuya/oh-my-coding-pi/releases/tag/v0.8.4) 下载 `oh.my.coding.pi.Setup.0.8.4.exe` 与 `SHA256SUMS.txt`。
 2. 双击安装；默认装到 `%LOCALAPPDATA%\Programs\oh my coding pi\`。
 3. 静默安装（PowerShell）：
 
 ```powershell
-Start-Process "oh my coding pi Setup 0.8.3.exe" -ArgumentList "/S" -Wait
+Start-Process "oh my coding pi Setup 0.8.4.exe" -ArgumentList "/S" -Wait
 # 指定目录：/D 必须放最后，且不能加引号
 Start-Process "oh my coding pi Setup 0.6.11.exe" -ArgumentList '/S', '/D=C:\Tools\oh my coding pi' -Wait
 ```
