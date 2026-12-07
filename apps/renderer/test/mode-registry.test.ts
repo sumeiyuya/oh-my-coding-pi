@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { MODE_UI, MODE_UI_ORDER, getModeUi } from "../src/modes/registry.ts";
 
-const ALLOWED_TABS = ["files", "notebook", "artifacts", "run", "data", "literature", "changes", "terminal"];
+const ALLOWED_TABS = ["files", "notebook", "artifacts", "run", "data", "literature", "changes", "terminal", "docs", "tasks"];
 
 test("四套模式配置齐全且顺序稳定", () => {
   assert.deepEqual([...MODE_UI_ORDER], ["research", "developer", "office", "creative"]);

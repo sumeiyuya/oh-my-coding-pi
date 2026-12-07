@@ -1444,6 +1444,9 @@ export interface PreloadApi {
   loadRoute(): Promise<RouteLoadResult>;
   saveRoute(doc: RouteDoc): Promise<RouteLoadResult & { ok: boolean }>;
   exportRoute(): Promise<{ path: string | null; error?: string }>;
+  /** M3-05：任务清单（.omcp/tasks.json，原子写，最多 500 条） */
+  listTasks(): Promise<TasksLoadResult>;
+  saveTasks(tasks: TaskItem[]): Promise<{ ok: boolean; error?: string }>;
   /** M3-02：把文档卡导出成 docx（用户选路径；取消返回 null） */
   exportDocx(card: DocCard): Promise<{ path: string | null; error?: string }>;
   /** M3-03：导出成 PDF（Chromium printToPDF；取消返回 null） */
@@ -1719,6 +1722,25 @@ export type IpcEvent =
 
 /** 产物（参考 DAWN 的产物契约）：账本记的 + 约定目录扫出来的。 */
 export type ArtifactKind = "code" | "markdown" | "text" | "image" | "data" | "other";
+
+/* ---------------------------------------------------------------- 任务（M3） */
+
+export interface TaskItem {
+  id: string;
+  title: string;
+  done: boolean;
+  /** YYYY-MM-DD */
+  due?: string;
+  note?: string;
+  createdAt?: string;
+}
+
+export interface TasksLoadResult {
+  tasks: TaskItem[];
+  /** 主文件坏了、用备份恢复过 */
+  recovered: boolean;
+  error?: string;
+}
 
 /* ---------------------------------------------------------------- 文档卡（M3） */
 

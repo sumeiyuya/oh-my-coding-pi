@@ -18,6 +18,8 @@ import ArtifactsPane from "./ArtifactsPane";
 import DataPane from "./DataPane";
 import LiteraturePane from "./LiteraturePane";
 import ChangesPane from "./ChangesPane";
+import DocsPane from "./DocsPane";
+import TasksPane from "./TasksPane";
 import LogPane from "./LogPane";
 import AnalysisCard from "./AnalysisCard";
 import { buildCaptionPrompt } from "./figure-caption";
@@ -3818,6 +3820,8 @@ export default function App() {
         data: <DataPane active={dockOpen && ui.dockTab === "data"} />,
         literature: <LiteraturePane active={dockOpen && ui.dockTab === "literature"} />,
         changes: <ChangesPane active={dockOpen && ui.dockTab === "changes"} />,
+        docs: <DocsPane active={dockOpen && ui.dockTab === "docs"} />,
+        tasks: <TasksPane active={dockOpen && ui.dockTab === "tasks"} />,
         terminal: (
           <LogPane
             active={dockOpen && ui.dockTab === "terminal"}

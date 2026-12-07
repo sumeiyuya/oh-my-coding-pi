@@ -5817,3 +5817,216 @@ body.sash-dragging {
   color: var(--muted);
   overflow-wrap: anywhere;
 }
+
+/* M3-04：文档面板 */
+.docs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+.docs-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text);
+  min-width: 0;
+}
+.docs-count {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.docs-spacer {
+  flex: 1;
+}
+.docs-btn,
+.docs-back {
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  border-radius: var(--r-sm);
+  padding: 2px 8px;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.docs-btn:hover,
+.docs-back:hover {
+  background: var(--hover);
+}
+.docs-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.docs-meta {
+  flex: 0 0 auto;
+  font-size: 10px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.docs-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.docs-row {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 3px 7px;
+  border: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.docs-row:hover {
+  background: var(--hover);
+}
+.docs-kind {
+  flex: 0 0 auto;
+  font-size: 9px;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 0 5px;
+}
+.docs-row-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.docs-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.docs-md {
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+/* M3-05：任务面板 */
+.tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+.tasks-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text);
+}
+.tasks-count {
+  font-size: 10.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.tasks-spacer {
+  flex: 1;
+}
+.tasks-btn {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  border-radius: var(--r-sm);
+  padding: 1px 7px;
+  font: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+.tasks-btn.on {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.tasks-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.tasks-add {
+  display: flex;
+  gap: 6px;
+}
+.tasks-input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 11.5px;
+  padding: 3px 8px;
+}
+.tasks-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.tasks-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 6px;
+  border-radius: var(--r-sm);
+  font-size: 11.5px;
+}
+.tasks-item:hover {
+  background: var(--hover);
+}
+.tasks-item.done .tasks-title {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.tasks-check {
+  flex: 0 0 auto;
+  accent-color: var(--accent);
+}
+.tasks-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tasks-due {
+  flex: 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--muted);
+}
+.tasks-del {
+  flex: 0 0 auto;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1;
+  padding: 0 4px;
+  cursor: pointer;
+}
+.tasks-del:hover {
+  color: var(--danger-text);
+}

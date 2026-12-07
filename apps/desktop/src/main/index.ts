@@ -4,6 +4,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { arch as osArch, platform as osPlatform } from "node:os";
 import type {
+  TaskItem,
   DocCard,
   AgentMessage,
   AppError,
@@ -85,6 +86,7 @@ import { PolicyService } from "./policy-service";
 import { ArtifactLedger } from "./artifact-ledger";
 import { gitDiff, gitLog, gitStatus } from "./git-service";
 import { docCardToDocx, docCardToHtml, docxFileName, pdfFileName } from "./doc-export";
+import { loadTasks, saveTasks } from "./task-store";
 import { ArtifactService } from "./artifact-service";
 import { GrantStore } from "./grants";
 import { AuditLog, type AuditEntry } from "./audit";
@@ -2601,6 +2603,13 @@ ipcMain.handle("doc:export-pdf", async (_event, card: DocCard) => {
     hidden?.destroy();
   }
 });
+
+/* M3-05：任务清单（原子写；损坏从 .bak 恢复） */
+ipcMain.handle("tasks:list", () => (workspaceRoot ? loadTasks(workspaceRoot) : { tasks: [], recovered: false }));
+
+ipcMain.handle("tasks:save", (_event, tasks: TaskItem[]) =>
+  workspaceRoot ? saveTasks(workspaceRoot, Array.isArray(tasks) ? tasks : []) : { ok: false, error: "没有打开工作区" },
+);
 
 ipcMain.handle("doc:export-docx", async (_event, card: DocCard) => {
   if (!card || typeof card.title !== "string") return { path: null, error: "文档卡不完整" };

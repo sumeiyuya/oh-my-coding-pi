@@ -230,9 +230,9 @@ test("M0-07：旧右坞页签值仍可读，未知值回落 files", () => {
   assert.equal(loadUiState().dockTab, "files");
 });
 
-test("M0-07：保存未知页签时按 files 落盘（data 已入全集，改用 docs 举例）", () => {
+test("M0-07：保存未知页签时按 files 落盘（docs 已入全集，改用 canvas 举例）", () => {
   const s = freshStorage();
-  saveUiState({ dockTab: "docs" });
+  saveUiState({ dockTab: "canvas" });
   assert.equal(s.getItem("omcp.global.dock-tab"), "files");
   assert.equal(loadUiState().dockTab, "files");
 });

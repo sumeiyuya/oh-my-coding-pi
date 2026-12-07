@@ -204,6 +204,8 @@ contextBridge.exposeInMainWorld("api", {
   getWorkspaceNoAsk: (): Promise<unknown> => ipcRenderer.invoke("permission:no-ask"),
   setWorkspaceNoAsk: (enabled: boolean): Promise<unknown> =>
     ipcRenderer.invoke("permission:no-ask:set", enabled),
+  listTasks: (): Promise<unknown> => ipcRenderer.invoke("tasks:list"),
+  saveTasks: (tasks: unknown): Promise<unknown> => ipcRenderer.invoke("tasks:save", tasks),
   exportDocx: (card: unknown): Promise<unknown> => ipcRenderer.invoke("doc:export-docx", card),
   exportPdf: (card: unknown): Promise<unknown> => ipcRenderer.invoke("doc:export-pdf", card),
   gitStatus: (): Promise<unknown> => ipcRenderer.invoke("git:status"),

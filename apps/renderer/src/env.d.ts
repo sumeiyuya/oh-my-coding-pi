@@ -117,6 +117,8 @@ type P1Api = Pick<
   | "saveTextFile"
   | "getWorkspaceNoAsk"
   | "setWorkspaceNoAsk"
+  | "listTasks"
+  | "saveTasks"
   | "exportDocx"
   | "exportPdf"
   | "gitStatus"
