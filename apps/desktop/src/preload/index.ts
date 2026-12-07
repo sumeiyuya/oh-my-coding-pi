@@ -201,6 +201,9 @@ contextBridge.exposeInMainWorld("api", {
   exportDiagnostics: (): Promise<string | null> => ipcRenderer.invoke("diag:export"),
   openExternal: (url: string): Promise<unknown> => ipcRenderer.invoke("shell:open-external", url),
   saveTextFile: (input: unknown): Promise<unknown> => ipcRenderer.invoke("dialog:save-text", input),
+  gitStatus: (): Promise<unknown> => ipcRenderer.invoke("git:status"),
+  gitDiff: (input: unknown): Promise<unknown> => ipcRenderer.invoke("git:diff", input),
+  gitLog: (limit?: number): Promise<unknown> => ipcRenderer.invoke("git:log", limit),
   signalReady: (): void => ipcRenderer.send("app:ready"),
   /* MCP（P1） */
   listMcpServers: (): Promise<unknown> => ipcRenderer.invoke("mcp:list"),

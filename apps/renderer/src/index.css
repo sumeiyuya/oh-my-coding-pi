@@ -40,6 +40,7 @@
   --font-ui: "Microsoft YaHei", var(--font-ui);
   --font-mono: "Cascadia Mono", Consolas, monospace;
   --font-serif: Georgia, "Times New Roman", "SimSun", serif;
+  --r-xs: 2px;
   --r-sm: 7px;
   --r-md: 9px;
   --r-lg: 11px;
@@ -193,6 +194,7 @@
   --font-ui: "Inter", "Microsoft YaHei", system-ui, sans-serif;
   --font-mono: "Cascadia Mono", Consolas, monospace;
   --font-serif: Georgia, "Times New Roman", "SimSun", serif;
+  --r-xs: 5px;
   --r-sm: 10px;
   --r-md: 12px;
   --r-lg: 16px;
@@ -257,6 +259,7 @@
   --font-ui: "Microsoft YaHei", system-ui, sans-serif;
   --font-mono: "Cascadia Mono", Consolas, monospace;
   --font-serif: Georgia, "Times New Roman", "SimSun", serif;
+  --r-xs: 2px;
   --r-sm: 4px;
   --r-md: 4px;
   --r-lg: 6px;
@@ -321,6 +324,7 @@
   --font-ui: "Microsoft YaHei", "Segoe UI", sans-serif;
   --font-mono: "Cascadia Mono", Consolas, monospace;
   --font-serif: Georgia, "Times New Roman", "SimSun", serif;
+  --r-xs: 2px;
   --r-sm: 2px;
   --r-md: 3px;
   --r-lg: 3px;
@@ -385,6 +389,7 @@
   --font-ui: "Inter", "Microsoft YaHei", system-ui, sans-serif;
   --font-mono: "Cascadia Mono", Consolas, monospace;
   --font-serif: Georgia, "Times New Roman", "SimSun", serif;
+  --r-xs: 2px;
   --r-sm: 7px;
   --r-md: 9px;
   --r-lg: 11px;
@@ -5292,4 +5297,243 @@ body.sash-dragging {
 .data-export:hover {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+/* M2-02：变更面板 */
+.chg {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+.chg-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12px;
+}
+.chg-branch {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chg-sync {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.chg-spacer {
+  flex: 1;
+}
+.chg-btn,
+.chg-back {
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  border-radius: var(--r-sm);
+  padding: 2px 8px;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.chg-btn:hover,
+.chg-back:hover {
+  background: var(--hover);
+}
+.chg-name {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chg-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.chg-row {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 3px 7px;
+  border: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.chg-row:hover {
+  background: var(--hover);
+}
+.chg-state {
+  flex: 0 0 auto;
+  width: 16px;
+  text-align: center;
+  font-size: 10px;
+  border-radius: var(--r-xs);
+  padding: 0 2px;
+}
+.chg-state.mod {
+  color: var(--warn-text);
+}
+.chg-state.add {
+  color: var(--ok-text);
+}
+.chg-state.del {
+  color: var(--danger-text);
+}
+.chg-state.conflict {
+  color: var(--red);
+}
+.chg-path {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.chg-from {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.chg-part {
+  flex: 0 0 auto;
+  font-size: 9.5px;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 0 5px;
+}
+.chg-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.chg-patch {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.55;
+  white-space: pre;
+  color: var(--code-text);
+}
+
+/* M2-03：diff 渲染 */
+.diff {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.diff-file {
+  border: 1px solid var(--card-line);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  background: var(--card-bg);
+}
+.diff-file-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  min-width: 0;
+}
+.diff-file-name {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+.diff-badge {
+  flex: 0 0 auto;
+  font-size: 9.5px;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 0 5px;
+}
+.diff-stat {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+}
+.diff-stat .add {
+  color: var(--ok-text);
+}
+.diff-stat .del {
+  color: var(--danger-text);
+}
+.diff-hunk {
+  overflow-x: auto;
+}
+.diff-hunk-head {
+  padding: 3px 8px;
+  background: var(--side);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  white-space: pre;
+}
+.diff-line {
+  display: grid;
+  grid-template-columns: 38px 38px 1fr;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.55;
+  white-space: pre;
+}
+.diff-line .diff-no {
+  padding: 0 6px;
+  text-align: right;
+  color: var(--muted);
+  user-select: none;
+  border-right: 1px solid var(--line);
+}
+.diff-line .diff-text {
+  padding: 0 8px;
+  color: var(--code-text);
+}
+.diff-line.add {
+  background: color-mix(in srgb, var(--green) 12%, transparent);
+}
+.diff-line.add .diff-text {
+  color: var(--text);
+}
+.diff-line.del {
+  background: color-mix(in srgb, var(--red) 12%, transparent);
+}
+.diff-line.del .diff-text {
+  color: var(--text);
+}
+.diff-line.note .diff-text {
+  color: var(--muted);
+  font-style: italic;
+}
+.diff-note {
+  padding: 8px;
+  font-size: 11px;
+  color: var(--muted);
 }

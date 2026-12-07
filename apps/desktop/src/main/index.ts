@@ -82,6 +82,7 @@ import { KernelService } from "./kernel-service";
 import { KernelBroker } from "./kernel-broker";
 import { PolicyService } from "./policy-service";
 import { ArtifactLedger } from "./artifact-ledger";
+import { gitDiff, gitLog, gitStatus } from "./git-service";
 import { ArtifactService } from "./artifact-service";
 import { GrantStore } from "./grants";
 import { AuditLog, type AuditEntry } from "./audit";
@@ -2538,6 +2539,19 @@ ipcMain.handle("route:save", (_event, doc: RouteDoc): RouteLoadResult & { ok: bo
 });
 
 ipcMain.handle("route:export", () => (workspaceRoot ? exportRoute(workspaceRoot) : { path: null, error: "没有打开工作区" }));
+
+/* 只读 git（M2-01）：白名单、超时与输出上限都在 git-service 里 */
+ipcMain.handle("git:status", () => (workspaceRoot ? gitStatus(workspaceRoot) : null));
+
+ipcMain.handle("git:diff", (_event, input: { path?: unknown; staged?: unknown }) => {
+  if (!workspaceRoot) return { ok: false, patch: "", error: "没有打开工作区" };
+  const path = typeof input?.path === "string" && input.path.trim() ? input.path.trim() : undefined;
+  return gitDiff(workspaceRoot, path, input?.staged === true);
+});
+
+ipcMain.handle("git:log", (_event, limit?: unknown) =>
+  workspaceRoot ? gitLog(workspaceRoot, typeof limit === "number" ? limit : 20) : [],
+);
 
 /**
  * M1-08：把一段文本存到用户选的位置。

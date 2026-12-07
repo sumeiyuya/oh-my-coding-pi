@@ -17,6 +17,7 @@ import { DOCK_PANEL_DEFS, dockPanelLabel } from "./dock/panels";
 import ArtifactsPane from "./ArtifactsPane";
 import DataPane from "./DataPane";
 import LiteraturePane from "./LiteraturePane";
+import ChangesPane from "./ChangesPane";
 import AnalysisCard from "./AnalysisCard";
 import { buildCaptionPrompt } from "./figure-caption";
 import { extractFigureRefs } from "./figure-refs";
@@ -3758,6 +3759,7 @@ export default function App() {
         notebook: <Notebook />,
         data: <DataPane active={dockOpen && ui.dockTab === "data"} />,
         literature: <LiteraturePane active={dockOpen && ui.dockTab === "literature"} />,
+        changes: <ChangesPane active={dockOpen && ui.dockTab === "changes"} />,
         }}
       />
       {overlay && (

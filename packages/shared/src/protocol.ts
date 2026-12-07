@@ -1444,6 +1444,10 @@ export interface PreloadApi {
   loadRoute(): Promise<RouteLoadResult>;
   saveRoute(doc: RouteDoc): Promise<RouteLoadResult & { ok: boolean }>;
   exportRoute(): Promise<{ path: string | null; error?: string }>;
+  /** 只读 git：status / diff / log。白名单与超时在主进程，渲染层拿不到执行权 */
+  gitStatus(): Promise<GitStatus>;
+  gitDiff(input: { path?: string; staged?: boolean }): Promise<GitDiffResult>;
+  gitLog(limit?: number): Promise<GitCommit[]>;
   /**
    * 弹系统保存对话框，把文本写到用户选的位置。
    * 取消时 path 为 null；路径由用户显式选择，主进程不再限制必须落在工作区。
@@ -1708,6 +1712,46 @@ export type IpcEvent =
 
 /** 产物（参考 DAWN 的产物契约）：账本记的 + 约定目录扫出来的。 */
 export type ArtifactKind = "code" | "markdown" | "text" | "image" | "data" | "other";
+
+/* ---------------------------------------------------------------- 只读 git（M2） */
+
+export type GitFileState = "M" | "A" | "D" | "R" | "C" | "U" | "?" | "!";
+
+export interface GitChange {
+  /** 工作区相对路径 */
+  path: string;
+  /** 暂存区状态（X），空格表示无变化 */
+  staged: GitFileState | " ";
+  /** 工作区状态（Y） */
+  unstaged: GitFileState | " ";
+  /** 重命名/复制时的原路径 */
+  from?: string;
+}
+
+export interface GitStatus {
+  isRepo: boolean;
+  branch: string | null;
+  upstream: string | null;
+  ahead: number;
+  behind: number;
+  changes: GitChange[];
+  /** 截断、找不到 git 等；有错误时 changes 仍可能是有效的 */
+  error?: string;
+}
+
+export interface GitDiffResult {
+  ok: boolean;
+  patch: string;
+  truncated?: boolean;
+  error?: string;
+}
+
+export interface GitCommit {
+  hash: string;
+  author: string;
+  date: string;
+  subject: string;
+}
 
 /** 一次产出的“复现信息”：不够完整也没关系，缺的字段不写。 */
 export interface ArtifactRepro {
