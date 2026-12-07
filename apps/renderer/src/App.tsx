@@ -22,6 +22,7 @@ import LogPane from "./LogPane";
 import AnalysisCard from "./AnalysisCard";
 import { buildCaptionPrompt } from "./figure-caption";
 import { extractFigureRefs } from "./figure-refs";
+import { parseTestSummary, summarizeTests } from "./test-summary";
 import { latestRunCode, summarizeAnalysis } from "./analysis-summary";
 import QueueBar from "./QueueBar";
 import { EMPTY_QUEUE, flattenQueue, joinTakeBack, planRedirect, removeQueuedMessages, type QueueSnapshot } from "./queue";
@@ -64,6 +65,7 @@ import {
   UPLOAD_IMAGE_TOTAL_BYTES,
 } from "@oh-my-coding-pi/shared";
 import type {
+  GitStatus,
   AgentMessage,
   AppError,
   ApprovalRequest,
@@ -583,6 +585,44 @@ export default function App() {
   const [themeMode, setThemeMode] = useState<ThemeMode>(ui.themeMode);
   /** M0-04：当前模式来自持久化；切换只改 state + 落盘，不碰内核与会话。 */
   const [mode, setMode] = useState<ModeId>(ui.mode);
+
+  // M2-09：开发模式下给状态栏一份 git 摘要（60s 一次，切工作区/切模式时立刻刷）
+  const [gitBrief, setGitBrief] = useState<{ branch: string | null; changes: number } | null>(null);
+  useEffect(() => {
+    if (mode !== "developer") {
+      setGitBrief(null);
+      return;
+    }
+    let alive = true;
+    const pull = () => {
+      void (async () => {
+        try {
+          const st = (await window.api.gitStatus()) as GitStatus | null;
+          if (alive && st?.isRepo) setGitBrief({ branch: st.branch, changes: st.changes.length });
+          else if (alive) setGitBrief(null);
+        } catch {
+          if (alive) setGitBrief(null);
+        }
+      })();
+    };
+    pull();
+    const timer = setInterval(pull, 60_000);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [mode, workspace?.root]);
+
+  // M2-09：最近一次测试结果，给状态栏
+  const testBrief = useMemo(() => {
+    for (let i = sessionTools.length - 1; i >= 0; i--) {
+      const r = sessionTools[i]?.result;
+      if (!r) continue;
+      const s = parseTestSummary(r);
+      if (s) return summarizeTests(s);
+    }
+    return null;
+  }, [sessionTools]);
   const modeUi = MODE_UI[mode];
   const modeRef = useRef<ModeId>(ui.mode);
   const modeIntroSeenRef = useRef(ui.modeIntroSeen);
@@ -3688,6 +3728,8 @@ export default function App() {
           contextPercent={stats?.contextUsage?.percent ?? undefined}
           policyMode={policy?.mode}
           budget={budget}
+          git={gitBrief}
+          tests={testBrief}
         />
       </div>
       {/* 右坞始终挂载：笔记本只允许存在一份，收起或切页时用 CSS 藏，不卸载 */}

@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import type { GitChange, GitDiffResult, GitStatus } from "@oh-my-coding-pi/shared";
+import type { GitChange, GitCommit, GitDiffResult, GitStatus } from "@oh-my-coding-pi/shared";
+
+import { buildCommitDraft, type CommitDraft } from "./commit-draft";
+import { copyText } from "./clipboard";
 
 import DiffView from "./DiffView";
 import { parseUnifiedDiff } from "./unified-diff";
@@ -42,6 +45,10 @@ export default function ChangesPane({ active }: { active: boolean }) {
   const [selected, setSelected] = useState<GitChange | null>(null);
   const [diff, setDiff] = useState<GitDiffResult | null>(null);
   const [diffBusy, setDiffBusy] = useState(false);
+  // M2-08：草稿只生成文本，不执行任何 git 写操作
+  const [draft, setDraft] = useState<CommitDraft | null>(null);
+  const [draftTab, setDraftTab] = useState<"commit" | "pr">("commit");
+  const [copied, setCopied] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -79,6 +86,19 @@ export default function ChangesPane({ active }: { active: boolean }) {
     } finally {
       setDiffBusy(false);
     }
+  }, []);
+
+  const makeDraft = useCallback(async () => {
+    if (!status?.isRepo) return;
+    const recent = (await window.api.gitLog(5).catch(() => [])) as GitCommit[];
+    setDraft(buildCommitDraft({ branch: status.branch, changes: status.changes, recent }));
+    setCopied("");
+  }, [status]);
+
+  const copyDraft = useCallback(async (text: string, what: string) => {
+    await copyText(text);
+    setCopied(`已复制${what}`);
+    setTimeout(() => setCopied(""), 2000);
   }, []);
 
   if (selected) {
@@ -122,6 +142,15 @@ export default function ChangesPane({ active }: { active: boolean }) {
           </span>
         )}
         <span className="chg-spacer" />
+        <button
+          type="button"
+          className="chg-btn"
+          onClick={() => void makeDraft()}
+          disabled={!status?.isRepo || status.changes.length === 0}
+          title="根据当前变更生成提交信息与 PR 描述（只生成文本，不执行）"
+        >
+          草稿
+        </button>
         <button type="button" className="chg-btn" onClick={() => void load()} disabled={loading}>
           {loading ? "读取中…" : "刷新"}
         </button>
@@ -140,6 +169,53 @@ export default function ChangesPane({ active }: { active: boolean }) {
         <div className="dock-empty">
           <b>工作树干净</b>
           <p>没有未提交的改动。</p>
+        </div>
+      )}
+
+      {draft && (
+        <div className="chg-draft">
+          <div className="chg-draft-head">
+            <span className="chg-draft-tab">
+              <button
+                type="button"
+                className={draftTab === "commit" ? "on" : ""}
+                onClick={() => setDraftTab("commit")}
+              >
+                提交信息
+              </button>
+              <button
+                type="button"
+                className={draftTab === "pr" ? "on" : ""}
+                onClick={() => setDraftTab("pr")}
+              >
+                PR 描述
+              </button>
+            </span>
+            <span className="chg-draft-spacer" />
+            {copied && <span className="chg-draft-copied">{copied}</span>}
+            <button
+              type="button"
+              className="chg-btn"
+              onClick={() =>
+                void copyDraft(
+                  draftTab === "commit" ? `${draft.subject}
+
+${draft.body}` : draft.pr,
+                  draftTab === "commit" ? "提交信息" : "PR 描述",
+                )
+              }
+            >
+              复制
+            </button>
+            <button type="button" className="chg-btn" onClick={() => setDraft(null)}>
+              收起
+            </button>
+          </div>
+          <pre className="chg-draft-body">
+            {draftTab === "commit" ? `${draft.subject}
+
+${draft.body}` : draft.pr}
+          </pre>
         </div>
       )}
 

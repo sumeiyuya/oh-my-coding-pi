@@ -5736,3 +5736,55 @@ body.sash-dragging {
 .log-ref:hover {
   color: var(--accent);
 }
+
+/* M2-08：提交 / PR 草稿 */
+.chg-draft {
+  border: 1px solid var(--card-line);
+  border-radius: var(--r-sm);
+  background: var(--card-bg);
+  overflow: hidden;
+}
+.chg-draft-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+}
+.chg-draft-tab {
+  display: inline-flex;
+  gap: 2px;
+}
+.chg-draft-tab button {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 10.5px;
+  padding: 1px 7px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+.chg-draft-tab button.on {
+  background: var(--active-bg);
+  color: var(--text);
+}
+.chg-draft-spacer {
+  flex: 1;
+}
+.chg-draft-copied {
+  font-size: 10px;
+  color: var(--ok-text);
+}
+.chg-draft-body {
+  margin: 0;
+  padding: 8px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  color: var(--code-text);
+  max-height: 240px;
+  overflow: auto;
+}

@@ -1445,6 +1445,9 @@ export interface PreloadApi {
   saveRoute(doc: RouteDoc): Promise<RouteLoadResult & { ok: boolean }>;
   exportRoute(): Promise<{ path: string | null; error?: string }>;
   /** 只读 git：status / diff / log。白名单与超时在主进程，渲染层拿不到执行权 */
+  /** M2-07：本工作区是否已开启「免询问」（等效完全访问，存在 grants 里） */
+  getWorkspaceNoAsk(): Promise<boolean>;
+  setWorkspaceNoAsk(enabled: boolean): Promise<boolean>;
   gitStatus(): Promise<GitStatus>;
   gitDiff(input: { path?: string; staged?: boolean }): Promise<GitDiffResult>;
   gitLog(limit?: number): Promise<GitCommit[]>;

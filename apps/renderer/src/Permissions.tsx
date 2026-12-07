@@ -34,6 +34,8 @@ export default function Permissions() {
   const [q, setQ] = useState("");
   const [exported, setExported] = useState("");
   const [busy, setBusy] = useState(false);
+  /** M2-07：本工作区免询问开关 */
+  const [noAsk, setNoAsk] = useState(false);
   const [perm, setPerm] = useState<PermissionState | null>(null);
   /** 与顶栏一致：常驻勾选（记住上次选择），并在旁边写清当前默认档 */
   const [asDefault, setAsDefaultState] = useState(() => {
@@ -82,6 +84,10 @@ export default function Permissions() {
       setPage({ total: 0, items: [] });
     }
   }, [offset, tool, decision, q]);
+
+  useEffect(() => {
+    void window.api.getWorkspaceNoAsk().then((v) => setNoAsk(Boolean(v))).catch(() => {});
+  }, []);
 
   useEffect(() => {
     void refreshPolicyAndGrants();
@@ -150,6 +156,36 @@ export default function Permissions() {
 
   return (
     <div className="perm">
+      <section className="perm-card">
+        <div className="perm-head">
+          <b>本工作区</b>
+        </div>
+        <div className="perm-row">
+          <span>免询问</span>
+          <span>
+            <label className="perm-tier-default">
+              <input
+                type="checkbox"
+                checked={noAsk}
+                onChange={(e) => {
+                  const next = e.target.checked;
+                  setNoAsk(next);
+                  void window.api.setWorkspaceNoAsk(next).then((v) => setNoAsk(Boolean(v)));
+                }}
+              />
+              本工作区不再弹审批
+            </label>
+          </span>
+        </div>
+        <div className="perm-row">
+          <span />
+          <span className="perm-note">
+            开启后，这个工作区里的操作等同于「完全访问」，不再逐个询问；记录在授权表里，可随时关掉。
+            只影响本工作区，切换目录即失效。
+          </span>
+        </div>
+      </section>
+
       <section className="perm-card">
         <div className="perm-head">
           <b>策略</b>

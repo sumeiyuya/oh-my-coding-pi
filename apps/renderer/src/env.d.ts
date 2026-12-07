@@ -115,6 +115,8 @@ type P1Api = Pick<
   | "saveRoute"
   | "exportRoute"
   | "saveTextFile"
+  | "getWorkspaceNoAsk"
+  | "setWorkspaceNoAsk"
   | "gitStatus"
   | "gitDiff"
   | "gitLog"

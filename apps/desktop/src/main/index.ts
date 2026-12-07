@@ -182,6 +182,8 @@ let rKernel: KernelService | null = null;
 let kernelBroker: KernelBroker | null = null;
 let browserService: BrowserService | null = null;
 let grants: GrantStore | null = null;
+/** M2-07：工作区级免询问的规则 id。开关状态存在 grants 里，可随时撤销。 */
+const WORKSPACE_NO_ASK = "workspace:no-ask";
 let auditLog: AuditLog | null = null;
 let policyService: PolicyService | null = null;
 let artifactService: ArtifactService | null = null;
@@ -754,6 +756,10 @@ function permissionModeFor(ctx: { runtimeId?: string; sessionKey?: string }): Pe
   const root = resolveSessionWorkspace(file) ?? workspaceRoot;
   if (!root) return appSettings.permissionMode;
   const meta = key ? loadSessionMeta(root).sessions[key] : undefined;
+  // 会话显式覆盖优先
+  if (meta?.permissionMode) return meta.permissionMode;
+  // M2-07：工作区级免询问（显式开关，存在 grants 里）
+  if (grants?.has(root, WORKSPACE_NO_ASK, "")) return "allow-all";
   return effectivePermission(meta, appSettings.permissionMode);
 }
 
@@ -3965,6 +3971,29 @@ ipcMain.handle("policy:current", (): PolicyInfo | null => policyService?.info() 
 ipcMain.handle("policy:reload", (): PolicyInfo | null => {
   policyService?.reload();
   return policyService?.info() ?? null;
+});
+
+ipcMain.handle("permission:no-ask", (): boolean =>
+  Boolean(workspaceRoot && grants?.has(workspaceRoot, WORKSPACE_NO_ASK, "")),
+);
+
+ipcMain.handle("permission:no-ask:set", (_event, enabled: boolean): boolean => {
+  if (!workspaceRoot || !grants) return false;
+  if (enabled) {
+    grants.grantPersistent(workspaceRoot, WORKSPACE_NO_ASK, 0);
+  } else {
+    grants.revokeRule(workspaceRoot, WORKSPACE_NO_ASK);
+  }
+  auditLog?.write({
+    ts: new Date().toISOString(),
+    toolName: "permission",
+    ruleId: WORKSPACE_NO_ASK,
+    decision: enabled ? "allow" : "deny",
+    scope: "workspace",
+    summary: enabled ? "本工作区免询问已开启（等效完全访问）" : "本工作区免询问已关闭",
+  });
+  applyPermissionMode("user");
+  return enabled;
 });
 
 ipcMain.handle("grants:list", (): PersistentGrant[] => grants?.list(workspaceRoot) ?? []);

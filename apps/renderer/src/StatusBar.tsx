@@ -18,6 +18,8 @@ export default function StatusBar({
   policyMode,
   planEnabled,
   budget,
+  git,
+  tests,
 }: {
   status: string;
   modelKey: string;
@@ -27,6 +29,10 @@ export default function StatusBar({
   planEnabled?: boolean;
   /** 修改二：输入框上方那一栏删掉后，预算并到这里（看得见才有用） */
   budget?: { sessionUsd: number; sessionLimit: number; dailyUsd: number; dailyLimit: number } | null;
+  /** M2-09：开发模式下显示分支与变更数；其它模式为 null */
+  git?: { branch: string | null; changes: number } | null;
+  /** M2-09：最近一次测试摘要的一句话 */
+  tests?: string | null;
 }) {
   const [kernels, setKernels] = useState<KernelStatus[]>([]);
 
@@ -74,6 +80,17 @@ export default function StatusBar({
       {policyMode && (
         <span className={`sb-item policy ${policyMode}`} title="权限模式">
           {policyMode}
+        </span>
+      )}
+      {git && (
+        <span className="sb-item" title="当前分支与未提交变更数">
+          {git.branch ?? "游离 HEAD"}
+          {git.changes > 0 ? ` · ${git.changes} 变更` : " · 干净"}
+        </span>
+      )}
+      {tests && (
+        <span className="sb-item" title="最近一次测试结果">
+          {tests}
         </span>
       )}
       {planEnabled && (
