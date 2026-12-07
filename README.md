@@ -12,9 +12,9 @@ Windows 桌面科研分析工具：**pi** 负责模型、工具循环、会话�
 
 ## 版本
 
-- 当前版本：**0.8.1**（2026-11-30）
-- 发布说明：[`docs/release-notes-0.8.1.md`](docs/release-notes-0.8.1.md) · 变更日志：[`CHANGELOG.md`](CHANGELOG.md)
-- 安装包：[Release v0.8.1](https://github.com/sumeiyuya/oh-my-coding-pi/releases/tag/v0.8.1)（含 `SHA256SUMS.txt`）
+- 当前版本：**0.8.2**（2026-12-07）
+- 发布说明：[`docs/release-notes-0.8.2.md`](docs/release-notes-0.8.2.md) · 变更日志：[`CHANGELOG.md`](CHANGELOG.md)
+- 安装包：[Release v0.8.2](https://github.com/sumeiyuya/oh-my-coding-pi/releases/tag/v0.8.2)（含 `SHA256SUMS.txt`）
 - 平台：Windows 10/11 x64（按当前用户安装，不需要管理员）
 
 ## 四种模式
@@ -23,7 +23,7 @@ Windows 桌面科研分析工具：**pi** 负责模型、工具循环、会话�
 
 | 模式 | 默认右坞 | 输入区 chips | 新会话默认权限 |
 |---|---|---|---|
-| 科研 | 文件 / 数据 / 笔记本 / 产物 / 运行 | py / R / 数据 / 引用 / 出图 | 自动拦截 |
+| 科研 | 文件 / 数据 / 文献 / 笔记本 / 产物 / 运行 | py / R / 数据 / 引用 / 出图 / 图注 | 自动拦截 |
 | 开发 | 文件 / 运行 / 产物 / 笔记本 | @文件 / 终端 / 运行 / 测试 | 请求批准 |
 | 办公 | 文件 / 产物 / 运行 / 笔记本 | 文档 / 表格 / 邮件 / 语音 | 自动拦截 |
 | 创作 | 产物 / 文件 / 笔记本 / 运行 | 图片 / 画布 / 语音 / 引用 | 自动拦截 |
@@ -42,7 +42,7 @@ Windows 桌面科研分析工具：**pi** 负责模型、工具循环、会话�
 | 笔记本 | cell 执行与输出、语言切换、只读模式下可配置是否允许执行 |
 | 权限 | 三档权限（自动拦截 / 请求批准 / 完全访问）、只读模式、方案期门、审批超时按拒绝、持久授权、审计 JSONL |
 | 模型 | 模型注册表、发送前预检、连接信息确认、纯文本模型的图片转述（可选视觉端点） |
-| 工作区 | 新建任务、工作区树与会话行菜单、最近工作区计数、右坞四面板（文件 / 笔记本 / 产物 / 运行）、产物就地预览 |
+| 工作区 | 新建任务、工作区树与会话行菜单、最近工作区计数、右坞面板（文件 / 数据 / 文献 / 笔记本 / 产物 / 运行，按模式）、产物就地预览 |
 | MCP | 本地/远程 MCP 服务器管理、密钥安全存储、状态与 OAuth 登录、只读工具与审批适配 |
 | 诊断 | 回合级 `perf.jsonl`、错误分类、诊断包导出、内部自检模式 |
 
@@ -50,12 +50,12 @@ Windows 桌面科研分析工具：**pi** 负责模型、工具循环、会话�
 
 ## 安装
 
-1. 从 [Release v0.8.1](https://github.com/sumeiyuya/oh-my-coding-pi/releases/tag/v0.8.1) 下载 `oh.my.coding.pi.Setup.0.8.1.exe` 与 `SHA256SUMS.txt`。
+1. 从 [Release v0.8.2](https://github.com/sumeiyuya/oh-my-coding-pi/releases/tag/v0.8.2) 下载 `oh.my.coding.pi.Setup.0.8.2.exe` 与 `SHA256SUMS.txt`。
 2. 双击安装；默认装到 `%LOCALAPPDATA%\Programs\oh my coding pi\`。
 3. 静默安装（PowerShell）：
 
 ```powershell
-Start-Process "oh my coding pi Setup 0.8.1.exe" -ArgumentList "/S" -Wait
+Start-Process "oh my coding pi Setup 0.8.2.exe" -ArgumentList "/S" -Wait
 # 指定目录：/D 必须放最后，且不能加引号
 Start-Process "oh my coding pi Setup 0.6.11.exe" -ArgumentList '/S', '/D=C:\Tools\oh my coding pi' -Wait
 ```
