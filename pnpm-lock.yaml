@@ -171,6 +171,9 @@ importers:
       '@oh-my-coding-pi/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      docx:
+        specifier: ^9.15.3
+        version: 9.15.3
       playwright-core:
         specifier: ^1.65.0
         version: 1.65.0

@@ -6,6 +6,8 @@ import remarkMath from "remark-math";
 import "katex/dist/katex.min.css";
 
 import { copyText } from "./clipboard";
+import { parseDocCard } from "./doc-card";
+import DocCardView from "./DocCardView";
 
 /** 复制按钮复制的是源码，不是渲染后的 HTML */
 export function CodeBlock({ code, lang }: { code: string; lang: string }) {
@@ -41,7 +43,15 @@ function MarkdownView({ text }: { text: string }) {
             const raw = String(children ?? "");
             const isBlock = Boolean(lang) || raw.includes("\n");
             if (!isBlock) return <code className="md-inline">{children}</code>;
-            return <CodeBlock code={raw.replace(/\n$/, "")} lang={lang} />;
+
+            const body = raw.replace(/\n$/, "");
+            // M3-01：文档卡协议。解析失败就把原文当代码块显示，不吞内容
+            if (lang === "omcp:doc") {
+              const parsed = parseDocCard(body);
+              if (parsed.ok) return <DocCardView card={parsed.card} />;
+              return <CodeBlock code={body} lang={`omcp:doc · ${parsed.error}`} />;
+            }
+            return <CodeBlock code={body} lang={lang} />;
           },
           a({ href, children }) {
             const target = href ?? "";

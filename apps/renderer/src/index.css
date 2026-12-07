@@ -5711,3 +5711,109 @@ body.sash-dragging {
   max-height: 240px;
   overflow: auto;
 }
+
+/* M3-01：文档卡 */
+.doc-card {
+  margin: 10px 0;
+  border: 1px solid var(--card-line);
+  border-radius: var(--r-md);
+  background: var(--card-bg);
+  overflow: hidden;
+}
+.doc-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+.doc-card-tag {
+  flex: 0 0 auto;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 0 6px;
+}
+.doc-card-title {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.doc-card-meta {
+  flex: 0 0 auto;
+  font-size: 10.5px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+}
+.doc-card-spacer {
+  flex: 1;
+}
+.doc-card-btn {
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  border-radius: var(--r-sm);
+  padding: 1px 7px;
+  font: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+.doc-card-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.doc-card-source {
+  padding: 5px 10px 0;
+  font-size: 10.5px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+}
+.doc-card-body {
+  padding: 4px 10px 10px;
+}
+.doc-card-section h3 {
+  margin: 10px 0 4px;
+  font-size: 12.5px;
+  color: var(--text);
+}
+.doc-card-section p {
+  margin: 4px 0;
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+.doc-card-section ul {
+  margin: 4px 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+.doc-card-table-wrap {
+  overflow-x: auto;
+  margin: 6px 0;
+}
+.doc-card-table {
+  border-collapse: collapse;
+  font-size: 11.5px;
+}
+.doc-card-table th,
+.doc-card-table td {
+  border: 1px solid var(--line);
+  padding: 3px 8px;
+  text-align: left;
+}
+.doc-card-table th {
+  background: var(--side);
+  font-weight: 600;
+}
+
+.doc-card-saved {
+  padding: 4px 10px 0;
+  font-size: 10.5px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}

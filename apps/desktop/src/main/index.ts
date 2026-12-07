@@ -4,6 +4,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { arch as osArch, platform as osPlatform } from "node:os";
 import type {
+  DocCard,
   AgentMessage,
   AppError,
   AppSettingsView,
@@ -83,6 +84,7 @@ import { KernelBroker } from "./kernel-broker";
 import { PolicyService } from "./policy-service";
 import { ArtifactLedger } from "./artifact-ledger";
 import { gitDiff, gitLog, gitStatus } from "./git-service";
+import { docCardToDocx, docxFileName } from "./doc-export";
 import { ArtifactService } from "./artifact-service";
 import { GrantStore } from "./grants";
 import { AuditLog, type AuditEntry } from "./audit";
@@ -2547,6 +2549,42 @@ ipcMain.handle("route:save", (_event, doc: RouteDoc): RouteLoadResult & { ok: bo
 ipcMain.handle("route:export", () => (workspaceRoot ? exportRoute(workspaceRoot) : { path: null, error: "没有打开工作区" }));
 
 /* 只读 git（M2-01）：白名单、超时与输出上限都在 git-service 里 */
+/* M3-02：文档卡导出 docx（用户选路径，主进程只负责写） */
+ipcMain.handle("doc:export-docx", async (_event, card: DocCard) => {
+  if (!card || typeof card.title !== "string") return { path: null, error: "文档卡不完整" };
+  let buffer: Buffer;
+  try {
+    buffer = await docCardToDocx(card);
+  } catch (err) {
+    return { path: null, error: (err as Error).message };
+  }
+  const dir = workspaceRoot ? join(workspaceRoot, "results", "reports") : app.getPath("documents");
+  try {
+    mkdirSync(dir, { recursive: true });
+  } catch {
+    // 建不出来就让对话框自己选
+  }
+  const res = await dialog.showSaveDialog(win!, {
+    defaultPath: join(dir, docxFileName(card.title)),
+    filters: [{ name: "Word 文档", extensions: ["docx"] }],
+  });
+  if (res.canceled || !res.filePath) return { path: null };
+  try {
+    writeFileSync(res.filePath, buffer);
+    auditLog?.write({
+      ts: new Date().toISOString(),
+      toolName: "doc",
+      ruleId: "doc:export-docx",
+      decision: "allow",
+      scope: "export",
+      summary: `导出文档：${card.title}`,
+    });
+    return { path: res.filePath };
+  } catch (err) {
+    return { path: null, error: (err as Error).message };
+  }
+});
+
 ipcMain.handle("git:status", () => (workspaceRoot ? gitStatus(workspaceRoot) : null));
 
 ipcMain.handle("git:diff", (_event, input: { path?: unknown; staged?: unknown }) => {

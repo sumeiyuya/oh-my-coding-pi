@@ -96,6 +96,7 @@
   },
   "dependencies": {
     "@oh-my-coding-pi/shared": "workspace:*",
+    "docx": "^9.15.3",
     "playwright-core": "^1.65.0"
   },
   "devDependencies": {
