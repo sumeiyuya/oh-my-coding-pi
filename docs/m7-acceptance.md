@@ -36,12 +36,23 @@
 
 ## 4. 发布清单
 
-- [ ] `CHANGELOG.md` 段
-- [ ] `docs/release-notes-<版本>.md`
-- [ ] 版本号
-- [ ] 安装包 + SHA-256
-- [ ] tag + push
+- [x] `CHANGELOG.md` 0.8.8 段
+- [x] `docs/release-notes-0.8.8.md`
+- [x] 版本号 0.8.8
+- [x] 安装包 + SHA-256
+- [x] tag `v0.8.8` + push
+- [x] GitHub Release：https://github.com/sumeiyuya/oh-my-coding-pi/releases/tag/v0.8.8
 - [ ] 四模式截图
+
+安装包（本地构建，未签名）：
+
+| 项 | 值 |
+|---|---|
+| 文件 | `apps/desktop/release-0.8.8/oh my coding pi Setup 0.8.8.exe` |
+| 大小 | 141,138,701 字节 |
+| SHA-256 | `59fafab61c5575b507d0a0e5b7237ad7c2eee4282ae1473beb52f4cb6202224d` |
+
+**没有**执行：在干净机器上装一遍、四模式截图、GUI 里点一次「接力」。
 
 ## 5. 怎么复跑
 
