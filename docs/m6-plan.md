@@ -1,6 +1,6 @@
 # M6 · 子代理中心（0.9.1）
 
-- 版本：M6，目标版本 0.9.1
+- 版本：M6，目标版本 0.8.7（roadmap 原写 0.9.1，发布时按用户指定改为 0.8.7）
 - 日期：2026-12-08
 - 上游：`docs/product-overview.md` §4.8
 - 现状：`packages/subagent-ext` 已有 `subagent` 工具（single / parallel ≤8 / chain）、只读档下的工具裁剪、
