@@ -48,3 +48,6 @@ vendor/
 # 验收与运行产出的证据文件（docs 里引用结论，原始 JSON 不进版本库）
 results/reports/m4-acceptance*.json
 results/reports/m4-acceptance*.log
+
+# 发布时生成的校验文件
+apps/desktop/SHA256SUMS.txt
