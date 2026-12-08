@@ -16,7 +16,7 @@
 | G6-4 | 递归：子代理不能再派子代理 | **通过**（行为级） | G6-4a/G6-4b |
 | G6-5 | 审计：一次运行多一条记录 | **通过**（端点级） | G6-5a…G6-5c |
 | G6-6 | 12 个内置全部通过校验，只在各自模式出现 | **通过** | G6-6a…G6-6c |
-| G6-7 | 发布：0.8.7 tag、安装包 | **待发布** | 见 §4 |
+| G6-7 | 发布：0.8.7 tag、安装包 | **通过** | 见 §4 |
 
 ## 2. 关键数字
 
@@ -43,9 +43,21 @@
 - [x] `docs/release-notes-0.8.7.md`
 - [x] 版本号 0.8.7
 - [x] 12 个内置随包（`resources/builtin-agents`，`extraResources` 已配）
-- [ ] 安装包 + SHA-256
-- [ ] tag `v0.8.7` + push
+- [x] 安装包 + SHA-256
+- [x] tag `v0.8.7` + push
+- [x] GitHub Release：https://github.com/sumeiyuya/oh-my-coding-pi/releases/tag/v0.8.7
 - [ ] 四模式截图
+
+安装包（本地构建，未签名）：
+
+| 项 | 值 |
+|---|---|
+| 文件 | `apps/desktop/release-0.8.7/oh my coding pi Setup 0.8.7.exe` |
+| 大小 | 141,133,961 字节 |
+| SHA-256 | `4847a02e832564182171ff6d1fb55f22f63e9e2bbb4077ed3bd59faf467fb931` |
+| 随包资源 | `builtin-agents/` 12 个名册、`builtin-skills/` 20 个技能（已核对） |
+
+**没有**执行：在干净机器上装一遍、四模式截图、真实派一次子任务。
 
 ## 5. 怎么复跑
 
