@@ -86,12 +86,24 @@
 
 ## 4. 发布清单（G4-6）
 
-- [ ] `CHANGELOG.md` 0.8.5 段
-- [ ] `docs/release-notes-0.8.5.md`
-- [ ] 版本号 0.8.5（`package.json`、`apps/desktop/package.json`）
-- [x] 许可清单（`scripts/license-scan.mjs`，构建时重生成）
-- [ ] 安装包 + SHA-256
+- [x] `CHANGELOG.md` 0.8.5 段
+- [x] `docs/release-notes-0.8.5.md`
+- [x] 版本号 0.8.5（`package.json`、`apps/desktop/package.json`）
+- [x] 许可清单（`scripts/license-scan.mjs`）
+- [x] 安装包 + SHA-256
 - [ ] 四模式截图
+- [ ] git tag `v0.8.5` + push（等确认）
+
+安装包（本地构建，未签名）：
+
+| 项 | 值 |
+|---|---|
+| 文件 | `apps/desktop/release-0.8.5/oh my coding pi Setup 0.8.5.exe` |
+| 大小 | 141,091,846 字节 |
+| SHA-256 | `39b33dcc54fc85836a148d38eb9cc2172c4b19fa58952c21401aee61e4d943d1` |
+| 构建 | `electron-builder --win nsis`（输出目录 `release-0.8.5`，因为 `release/win-unpacked.tmp` 被占用触发 EBUSY） |
+
+**没有**执行：在干净机器上装一遍、四模式截图、tag 与 push。
 
 ## 5. 怎么复跑
 
