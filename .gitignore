@@ -54,3 +54,5 @@ apps/desktop/SHA256SUMS.txt
 
 # 宣传视频（生成物，可重跑 analysis/scripts/make_promo_video.py）
 results/reports/promo/
+
+results/reports/m7-acceptance*.json

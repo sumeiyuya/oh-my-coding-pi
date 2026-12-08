@@ -516,6 +516,56 @@ export interface DescribeResult {
   error?: string;
 }
 
+/* ---------------------------------------------------------------- 接力（M7） */
+
+export interface HandoffArtifact {
+  /** 工作区相对路径 */
+  path: string;
+  /** table / figure / document / other */
+  kind: string;
+  /** 复现信息（来自产物账本） */
+  repro?: ArtifactRepro;
+  /** 用户加的一句话说明 */
+  note?: string;
+}
+
+export interface HandoffStats {
+  n?: number | null;
+  model?: string | null;
+  r2?: number | null;
+  p?: number | null;
+}
+
+export interface HandoffInput {
+  goal: string;
+  fromMode: string;
+  toMode: string;
+  artifacts: HandoffArtifact[];
+  /** 来源会话文件（只记文件名，写进包） */
+  sourceSession?: string | null;
+  stats?: HandoffStats;
+  /** 额外备注 */
+  note?: string;
+}
+
+export interface HandoffSummary {
+  file: string;
+  at: string;
+  fromMode: string;
+  toMode: string;
+  goal: string;
+  artifacts: number;
+}
+
+export interface HandoffResult {
+  ok: boolean;
+  /** 包文件（工作区相对路径） */
+  path?: string;
+  /** 交给新会话首条消息的文本 */
+  prompt?: string;
+  error?: string;
+}
+
 /* ---------------------------------------------------------------- 子代理（M6） */
 
 export type AgentSource = "builtin" | "project" | "user";
@@ -1624,6 +1674,10 @@ export interface PreloadApi {
   saveBuiltinAgentAsProject(id: string, name?: string): Promise<{ ok: boolean; name?: string; error?: string }>;
   /** 当前模式下可派的子代理名（验收与面板显示用） */
   agentsForMode(mode: string): Promise<string[]>;
+  /* M7 接力 */
+  createHandoff(input: HandoffInput): Promise<HandoffResult>;
+  listHandoffs(): Promise<HandoffSummary[]>;
+  readHandoff(file: string): Promise<string | null>;
   /** 最近 100 次子任务运行 */
   subagentHistory(): Promise<SubagentRun[]>;
   signalReady(): void;

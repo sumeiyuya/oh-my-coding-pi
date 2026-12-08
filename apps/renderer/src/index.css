@@ -7360,3 +7360,117 @@ body.sash-dragging {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* M7：接力对话框 */
+.handoff-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(6, 10, 18, 0.62);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 40;
+  padding: 24px;
+}
+.handoff {
+  width: min(760px, 100%);
+  max-height: min(86vh, 820px);
+  display: flex;
+  flex-direction: column;
+  background: var(--panel, var(--bg));
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+.handoff-head,
+.handoff-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.handoff-foot {
+  border-bottom: none;
+  border-top: 1px solid var(--line);
+}
+.handoff-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+.handoff-from {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.handoff-body {
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: auto;
+}
+.handoff-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.handoff-field textarea,
+.handoff-field input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  padding: 7px 9px;
+  resize: vertical;
+}
+.handoff-artifacts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px;
+}
+.handoff-artifact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 5px;
+  border-radius: 6px;
+  font-size: 11px;
+  color: var(--text);
+  cursor: pointer;
+}
+.handoff-artifact:hover {
+  background: var(--hover);
+}
+.handoff-artifact.on {
+  background: color-mix(in oklab, var(--accent) 10%, transparent);
+}
+.handoff-artifact-path {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 10.5px;
+}
+.handoff-artifact-kind {
+  flex: 0 0 auto;
+  font-size: 9px;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 0 5px;
+}

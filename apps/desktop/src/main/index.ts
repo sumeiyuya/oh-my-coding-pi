@@ -61,6 +61,7 @@ import type {
   ModeId,
   SubagentRun,
   AgentSaveInput,
+  HandoffInput,
 } from "@oh-my-coding-pi/shared";
 import { APPROVAL_OPTIONS, APPROVAL_TITLE_PREFIX, UPLOAD_IMAGE_MAX_BYTES, UPLOAD_IMAGE_MAX_COUNT, normalizeMode } from "@oh-my-coding-pi/shared";
 import { isThinkingLevel } from "@oh-my-coding-pi/shared";
@@ -120,6 +121,8 @@ import {
   type SkillContext,
 } from "./skills";
 import { loadSkillState, saveSkillState, withManaged } from "./skill-state";
+import { normalizeHandoff } from "./handoff";
+import { createHandoffFile, listHandoffs, readHandoffFile } from "./handoff-store";
 import {
   agentsForMode,
   createAgent,
@@ -4651,6 +4654,30 @@ ipcMain.handle("agents:for-mode", (_event, mode: string) => {
 });
 
 ipcMain.handle("subagents:history", () => [...subagentRuns]);
+/* M7：跨模式接力 */
+ipcMain.handle("handoff:create", (_event, input: HandoffInput) => {
+  if (!workspaceRoot) return { ok: false, error: "没有打开工作区" };
+  const normalized = normalizeHandoff(input);
+  if (!normalized.ok) return { ok: false, error: normalized.error };
+  const res = createHandoffFile(workspaceRoot, normalized.value);
+  if (!res.ok) return { ok: false, error: res.error };
+  auditLog?.write({
+    ts: new Date().toISOString(),
+    toolName: "handoff",
+    ruleId: "handoff:create",
+    decision: "allow",
+    scope: "write",
+    summary: `${normalized.value.fromMode} → ${normalized.value.toMode} · ${normalized.value.artifacts.length} 个产物 · ${normalized.value.goal.slice(0, 60)}`,
+  });
+  return { ok: true, path: res.path, prompt: res.prompt };
+});
+
+ipcMain.handle("handoff:list", () => (workspaceRoot ? listHandoffs(workspaceRoot) : []));
+
+ipcMain.handle("handoff:read", (_event, file: string) =>
+  workspaceRoot ? readHandoffFile(workspaceRoot, String(file ?? "")) : null,
+);
+
 
 ipcMain.handle("skills:set-managed", async (_event, managed: boolean) => {
   const dir = app.getPath("userData");

@@ -336,6 +336,10 @@ contextBridge.exposeInMainWorld("api", {
     ipcRenderer.invoke("agents:save-as-project", id, name),
   agentsForMode: (mode: string): Promise<unknown> => ipcRenderer.invoke("agents:for-mode", mode),
   subagentHistory: (): Promise<unknown> => ipcRenderer.invoke("subagents:history"),
+  /* M7 接力 */
+  createHandoff: (input: unknown): Promise<unknown> => ipcRenderer.invoke("handoff:create", input),
+  listHandoffs: (): Promise<unknown> => ipcRenderer.invoke("handoff:list"),
+  readHandoff: (file: string): Promise<unknown> => ipcRenderer.invoke("handoff:read", file),
   exportAudit: (): Promise<string | null> => ipcRenderer.invoke("audit:export"),
   loadNotebook: (): Promise<NotebookCell[]> => ipcRenderer.invoke("notebook:load"),
   saveNotebook: (cells: NotebookCell[]): Promise<boolean> =>

@@ -27,6 +27,7 @@ import DraftsPane from "./DraftsPane";
 import SnapshotsPane from "./SnapshotsPane";
 import SkillsPane from "./SkillsPane";
 import AgentsPane from "./AgentsPane";
+import HandoffDialog from "./HandoffDialog";
 import LogPane from "./LogPane";
 import AnalysisCard from "./AnalysisCard";
 import { buildCaptionPrompt } from "./figure-caption";
@@ -2565,6 +2566,30 @@ export default function App() {
   const [artifactFocus, setArtifactFocus] = useState<{ path: string; seq: number } | null>(null);
   const artifactSeq = useRef(0);
   // M1-07：把图注要求追加到输入框，不覆盖已有内容
+  /* M7：跨模式接力——生成包 → 切模式 → 新建会话 → 首条消息填进输入框（不自动发送） */
+  const [handoffOpen, setHandoffOpen] = useState(false);
+  const applyHandoff = useCallback(
+    async (input: { prompt: string; toMode: string; path: string }) => {
+      setHandoffOpen(false);
+      changeMode(input.toMode as ModeId);
+      const ok = await window.api
+        .newSession(activeRuntimeRef.current, undefined, input.toMode)
+        .catch(() => false);
+      if (!ok) {
+        setNotice(`接力包已写好：${input.path}，但新会话没建起来`);
+        return;
+      }
+      setMessages([]);
+      setStats(null);
+      setCurrentFile(null);
+      setInput(input.prompt);
+      setNotice(`已生成 ${input.path}；检查首条消息后再发送`);
+      await refreshSessions();
+      await refreshState();
+    },
+    [changeMode],
+  );
+
   const insertCaptionPrompt = useCallback(() => {
     const text = buildCaptionPrompt({
       figurePath: latestFigure,
@@ -3671,6 +3696,15 @@ export default function App() {
                 </span>
               ),
             )}
+            <button
+              type="button"
+              className="mode-chip mode-chip-action"
+              title="把这些产物接力到另一个模式：新会话 + 接力包"
+              onClick={() => setHandoffOpen(true)}
+              disabled={!workspace}
+            >
+              接力
+            </button>
           </div>
           <div className="composer-input">
             <UploadMenu onPick={(kind) => void pickUpload(kind)} disabled={!workspace} />
@@ -3901,6 +3935,23 @@ export default function App() {
           />
         ),
         }}
+      />
+      <HandoffDialog
+        open={handoffOpen}
+        fromMode={mode}
+        stats={
+          analysisSummary
+            ? {
+                n: analysisSummary.n ?? null,
+                model: analysisSummary.model ?? null,
+                r2: analysisSummary.r2 ?? null,
+                p: analysisSummary.p ?? null,
+              }
+            : undefined
+        }
+        sessionFile={currentFile}
+        onClose={() => setHandoffOpen(false)}
+        onReady={(input) => void applyHandoff(input)}
       />
       {overlay && (
         <div className="overlay-backdrop" onClick={() => setOverlay(null)}>
