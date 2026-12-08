@@ -516,6 +516,57 @@ export interface DescribeResult {
   error?: string;
 }
 
+/* ---------------------------------------------------------------- 子代理（M6） */
+
+export type AgentSource = "builtin" | "project" | "user";
+
+export interface AgentInfo {
+  /** `source:name` */
+  id: string;
+  name: string;
+  description: string;
+  /** 展示用路径 */
+  path: string;
+  enabled: boolean;
+  errors: string[];
+  warnings?: string[];
+  source: AgentSource;
+  modes: string[];
+  /** 声明里的工具；空 = 只读集 */
+  tools: string[];
+  /** `inherit` 或 `provider/model` */
+  model: string;
+  readonly: boolean;
+  shadowed?: boolean;
+  bytes?: number;
+}
+
+export interface AgentSaveInput {
+  id: string;
+  name: string;
+  description: string;
+  tools: string[];
+  model: string;
+  modes: string[];
+  systemPrompt: string;
+}
+
+/** 最近一次子任务运行（来自审计，主进程留最近 100 条） */
+export interface SubagentRun {
+  at: string;
+  agent: string;
+  taskChars: number;
+  ok: boolean;
+  ms: number;
+  turns: number;
+  cost: number;
+  /** 被工具交集裁掉的工具 */
+  dropped: string[];
+  /** 结果字符数（不存正文） */
+  resultChars: number;
+  error?: string;
+}
+
 export type SkillSource = "builtin" | "project" | "user";
 
 export interface SkillInfo {
@@ -1564,6 +1615,17 @@ export interface PreloadApi {
   saveBuiltinAsProject(id: string, name?: string): Promise<{ ok: boolean; name?: string; error?: string }>;
   /** M5-03：是否由技能中心接管技能加载（关掉 = 回到 pi 自己发现） */
   setSkillsManaged(managed: boolean): Promise<{ ok: boolean; error?: string; paths?: string[]; names?: string[]; restarted?: boolean }>;
+  /* M6 子代理中心 */
+  listAgents(): Promise<AgentInfo[]>;
+  readAgent(id: string): Promise<string | null>;
+  setAgentEnabled(id: string, enabled: boolean): Promise<boolean>;
+  saveAgent(input: AgentSaveInput): Promise<SkillWriteResult>;
+  createAgent(slug: string, description: string, modes?: string[]): Promise<string | null>;
+  saveBuiltinAgentAsProject(id: string, name?: string): Promise<{ ok: boolean; name?: string; error?: string }>;
+  /** 当前模式下可派的子代理名（验收与面板显示用） */
+  agentsForMode(mode: string): Promise<string[]>;
+  /** 最近 100 次子任务运行 */
+  subagentHistory(): Promise<SubagentRun[]>;
   signalReady(): void;
   exportAudit(): Promise<string | null>;
   onApprovalResolved(cb: (info: { requestId: string; scope: ApprovalScope }) => void): () => void;

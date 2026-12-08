@@ -26,6 +26,7 @@ test("核心页签顺序：M0 四页在前，M1–M4 依次追加", () => {
     "drafts",
     "snapshots",
     "skills",
+    "agents",
   ]);
   assert.deepEqual(
     CORE_DOCK_TABS.map((t) => t.id),
@@ -46,6 +47,7 @@ test("核心页签顺序：M0 四页在前，M1–M4 依次追加", () => {
     "drafts",
     "snapshots",
     "skills",
+    "agents",
   ],
   );
   assert.deepEqual(

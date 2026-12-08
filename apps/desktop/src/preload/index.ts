@@ -324,6 +324,18 @@ contextBridge.exposeInMainWorld("api", {
   applySkillsMode: (mode: string): Promise<unknown> => ipcRenderer.invoke("skills:apply-mode", mode),
   setSkillsManaged: (managed: boolean): Promise<unknown> =>
     ipcRenderer.invoke("skills:set-managed", managed),
+  /* M6 子代理中心 */
+  listAgents: (): Promise<unknown> => ipcRenderer.invoke("agents:list"),
+  readAgent: (id: string): Promise<unknown> => ipcRenderer.invoke("agents:read", id),
+  setAgentEnabled: (id: string, enabled: boolean): Promise<unknown> =>
+    ipcRenderer.invoke("agents:set-enabled", id, enabled),
+  saveAgent: (input: unknown): Promise<unknown> => ipcRenderer.invoke("agents:save", input),
+  createAgent: (slug: string, description: string, modes?: string[]): Promise<unknown> =>
+    ipcRenderer.invoke("agents:create", slug, description, modes),
+  saveBuiltinAgentAsProject: (id: string, name?: string): Promise<unknown> =>
+    ipcRenderer.invoke("agents:save-as-project", id, name),
+  agentsForMode: (mode: string): Promise<unknown> => ipcRenderer.invoke("agents:for-mode", mode),
+  subagentHistory: (): Promise<unknown> => ipcRenderer.invoke("subagents:history"),
   exportAudit: (): Promise<string | null> => ipcRenderer.invoke("audit:export"),
   loadNotebook: (): Promise<NotebookCell[]> => ipcRenderer.invoke("notebook:load"),
   saveNotebook: (cells: NotebookCell[]): Promise<boolean> =>

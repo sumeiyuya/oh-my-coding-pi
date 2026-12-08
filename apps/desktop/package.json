@@ -1,6 +1,6 @@
 {
   "name": "@oh-my-coding-pi/desktop",
-  "version": "0.8.6",
+  "version": "0.9.1",
   "private": true,
   "description": "oh my coding pi desktop shell",
   "main": "./out/main/index.js",
@@ -37,6 +37,10 @@
       {
         "from": "resources/builtin-skills",
         "to": "builtin-skills"
+      },
+      {
+        "from": "resources/builtin-agents",
+        "to": "builtin-agents"
       },
       {
         "from": "../../packages/kernel-sidecar",

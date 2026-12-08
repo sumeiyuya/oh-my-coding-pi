@@ -25,6 +25,19 @@ export interface LeaseRequest {
   timeoutMs?: number;
 }
 
+/** 一次子任务运行的记录（扩展 POST /subagent/record） */
+export interface SubagentRecord {
+  agent: string;
+  taskChars: number;
+  ok: boolean;
+  ms: number;
+  turns: number;
+  cost: number;
+  dropped: string[];
+  resultChars: number;
+  error?: string;
+}
+
 export interface GateSnapshot {
   capacity: number;
   inUse: number;
@@ -164,6 +177,8 @@ export function startSubagentGateServer(
     onError?: (message: string) => void;
     /** 领号时顺手告诉扩展：这个槽此刻的 provider/model 与权限档（子进程要继承它们） */
     modelFor?: (key: string) => { provider?: string; model?: string; mode?: string };
+    /** M6-06：子任务跑完后扩展回报一条运行记录 */
+    onRecord?: (key: string, record: SubagentRecord) => void;
   } = {},
 ): Promise<SubagentGateServer> {
   const token = randomBytes(24).toString("hex");
@@ -189,6 +204,15 @@ export function startSubagentGateServer(
       const body = JSON.parse((await readBody(req)) || "{}") as {
         key?: unknown;
         timeoutMs?: unknown;
+        agent?: unknown;
+        taskChars?: unknown;
+        ok?: unknown;
+        ms?: unknown;
+        turns?: unknown;
+        cost?: unknown;
+        dropped?: unknown;
+        resultChars?: unknown;
+        error?: unknown;
       };
       const key = typeof body.key === "string" && body.key ? body.key : "unknown";
       if (path === "/subagent/lease") {
@@ -208,6 +232,28 @@ export function startSubagentGateServer(
         const route = opts.modelFor?.(key) ?? {};
         res.writeHead(200, { "content-type": "application/json" });
         res.end(JSON.stringify({ ok: true, ...gate.snapshot(), ...route }));
+        return;
+      }
+      if (path === "/subagent/record") {
+        const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+        const record: SubagentRecord = {
+          agent: typeof body.agent === "string" ? body.agent.slice(0, 120) : "unknown",
+          taskChars: num(body.taskChars),
+          ok: body.ok === true,
+          ms: num(body.ms),
+          turns: num(body.turns),
+          cost: num(body.cost),
+          dropped: Array.isArray(body.dropped) ? body.dropped.map((d) => String(d)).slice(0, 30) : [],
+          resultChars: num(body.resultChars),
+          ...(typeof body.error === "string" && body.error ? { error: body.error.slice(0, 300) } : {}),
+        };
+        try {
+          opts.onRecord?.(key, record);
+        } catch {
+          // 记录失败不影响子任务
+        }
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify({ ok: true }));
         return;
       }
       if (path === "/subagent/release") {

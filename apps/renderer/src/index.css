@@ -7276,3 +7276,87 @@ body.sash-dragging {
   border-top: 1px solid var(--line);
   padding-top: 6px;
 }
+
+/* M6：子代理中心 */
+.ag {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-height: 0;
+}
+.ag-tools {
+  flex: 0 0 auto;
+  font-size: 9.5px;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 0 5px;
+}
+.ag-tools-input {
+  flex: 1 1 140px;
+}
+.ag-model-input {
+  flex: 0 0 120px;
+}
+.ag-runs {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ag-runs-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.ag-run-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 30vh;
+  overflow: auto;
+}
+.ag-run {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 5px;
+  border-radius: var(--r-sm);
+  font-size: 10.5px;
+  color: var(--text);
+}
+.ag-run:hover {
+  background: var(--hover);
+}
+.ag-run-agent {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ag-run-meta {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.ag-run-drop {
+  flex: 0 0 auto;
+  color: #c98a00;
+  font-size: 9.5px;
+}
+.ag-run-error {
+  flex: 0 0 auto;
+  max-width: 45%;
+  color: #d94a3d;
+  font-size: 9.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

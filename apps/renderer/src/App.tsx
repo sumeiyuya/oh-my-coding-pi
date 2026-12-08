@@ -26,6 +26,7 @@ import CanvasPane from "./CanvasPane";
 import DraftsPane from "./DraftsPane";
 import SnapshotsPane from "./SnapshotsPane";
 import SkillsPane from "./SkillsPane";
+import AgentsPane from "./AgentsPane";
 import LogPane from "./LogPane";
 import AnalysisCard from "./AnalysisCard";
 import { buildCaptionPrompt } from "./figure-caption";
@@ -3891,6 +3892,7 @@ export default function App() {
             onChanged={() => void window.api.applySkillsMode(mode)}
           />
         ),
+        agents: <AgentsPane active={dockOpen && ui.dockTab === "agents"} mode={mode} />,
         terminal: (
           <LogPane
             active={dockOpen && ui.dockTab === "terminal"}

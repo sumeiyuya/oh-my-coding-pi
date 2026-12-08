@@ -58,6 +58,8 @@ export interface AgentConfig {
   model?: string;
   systemPrompt: string;
   source: string;
+  /** 内置名册靠目录决定模式；项目/用户级不看这个字段（扩展只做过滤，不做 UI） */
+  modes?: string[];
 }
 
 /** 极简 frontmatter：`---` 之间的 key: value。不引 yaml 依赖。 */
@@ -103,11 +105,27 @@ function readAgentsFrom(dir: string, source: string): AgentConfig[] {
   return out;
 }
 
-export function discoverAgents(cwd: string, agentsDir?: string): AgentConfig[] {
+export function discoverAgents(cwd: string, agentsDir?: string, builtinRoot?: string, mode?: string): AgentConfig[] {
   const project = readAgentsFrom(join(cwd, ".omcp", "agents"), "project");
   const user = agentsDir ? readAgentsFrom(agentsDir, "user") : [];
-  // 项目级优先：同名时项目覆盖用户
+  /**
+   * 内置名册（M6-02）：`builtin-agents/<mode>/<name>.md`。
+   * 没有 OMCP_MODE 时按「全部模式」加载——宁可多列出几个，也不要因为模式没传就一个都没有。
+   */
+  const builtin: AgentConfig[] = [];
+  if (builtinRoot && existsSync(builtinRoot)) {
+    const modes = mode && ["research", "developer", "office", "creative"].includes(mode)
+      ? [mode]
+      : ["research", "developer", "office", "creative"];
+    for (const m of modes) {
+      for (const agent of readAgentsFrom(join(builtinRoot, m), "builtin")) {
+        builtin.push({ ...agent, modes: [m] } as AgentConfig);
+      }
+    }
+  }
+  // 优先级：项目 > 用户 > 内置（同名时高优先级覆盖）
   const byName = new Map<string, AgentConfig>();
+  for (const agent of builtin) byName.set(agent.name, agent);
   for (const agent of user) byName.set(agent.name, agent);
   for (const agent of project) byName.set(agent.name, agent);
   return [...byName.values()];
@@ -137,17 +155,24 @@ export interface ToolPlan {
 export function planTools(
   requested: string[] | undefined,
   parentMode: string | undefined,
+  parentTools?: string[],
 ): ToolPlan {
   const wants = (requested ?? []).map((t) => t.trim()).filter(Boolean);
   const allowsWrite = parentMode === "allow-all";
+  const parent = parentTools && parentTools.length > 0 ? new Set(parentTools) : null;
+  const inParent = (t: string) => parent === null || parent.has(t);
+
   if (allowsWrite) {
-    // 允许写：名册要什么给什么；没写就不传（沿用 pi 默认）
-    return { tools: wants.length > 0 ? wants : undefined, dropped: [] };
+    // 允许写：名册要什么给什么（但要落在父会话激活的工具里）；没写就不传（沿用 pi 默认）
+    if (wants.length === 0) return { tools: undefined, dropped: [] };
+    const tools = wants.filter(inParent);
+    return { tools: tools.length > 0 ? tools : undefined, dropped: wants.filter((t) => !inParent(t)) };
   }
   // 只读档：名册没写工具时也要显式收紧（不传 = pi 默认全套，含 bash/write）
-  const tools = (wants.length > 0 ? wants : [...READ_ONLY_TOOLS]).filter((t) => READ_ONLY.has(t));
-  const dropped = wants.filter((t) => !READ_ONLY.has(t));
-  return { tools: tools.length > 0 ? tools : [...READ_ONLY_TOOLS], dropped };
+  const wanted = wants.length > 0 ? wants : [...READ_ONLY_TOOLS];
+  const tools = wanted.filter((t) => READ_ONLY.has(t) && inParent(t));
+  const dropped = wanted.filter((t) => !(READ_ONLY.has(t) && inParent(t)));
+  return { tools: tools.length > 0 ? tools : [...READ_ONLY_TOOLS].filter(inParent), dropped };
 }
 
 /* ------------------------------------------------------------------ */
@@ -158,6 +183,8 @@ interface ChildOutcome {
   ok: boolean;
   text: string;
   usage: { turns: number; input: number; output: number; cost: number };
+  /** 墙钟毫秒（审计用） */
+  ms: number;
   error?: string;
 }
 
@@ -184,7 +211,7 @@ function runChild(
   agent: AgentConfig,
   task: string,
   signal: AbortSignal,
-  inherited: { provider?: string; model?: string; mode?: string } = {},
+  inherited: { provider?: string; model?: string; mode?: string; parentTools?: string[] } = {},
 ): Promise<ChildOutcome> {
   const promptDir = mkdtempSync(join(tmpdir(), "omcp-subagent-"));
   const promptPath = join(promptDir, "system.md");
@@ -194,7 +221,7 @@ function runChild(
   const model = agent.model ?? (inherited.model ?? process.env.OMCP_MODEL)?.trim();
   if (provider) args.push("--provider", provider);
   if (model) args.push("--model", model);
-  const plan = planTools(agent.tools, inherited.mode);
+  const plan = planTools(agent.tools, inherited.mode, inherited.parentTools);
   if (plan.tools && plan.tools.length > 0) args.push("--tools", plan.tools.join(","));
   if (agent.systemPrompt.trim()) {
     writeFileSync(promptPath, agent.systemPrompt, "utf8");
@@ -202,8 +229,12 @@ function runChild(
   }
   args.push(`Task: ${task}`);
 
+  // M6-05：子进程的深度标记。扩展见到 >0 就不注册 subagent，递归到此为止
+  const depth = Number(process.env.OMCP_SUBAGENT_DEPTH ?? 0) || 0;
   const { command, args: argv, env } = piInvocation(args);
+  env.OMCP_SUBAGENT_DEPTH = String(depth + 1);
   const usage = { turns: 0, input: 0, output: 0, cost: 0 };
+  const startedAt = Date.now();
 
   return new Promise<ChildOutcome>((resolve) => {
     let proc: ReturnType<typeof spawn>;
@@ -211,7 +242,7 @@ function runChild(
       proc = spawn(command, argv, { stdio: ["ignore", "pipe", "pipe"], env, windowsHide: true });
     } catch (error) {
       rmSync(promptDir, { recursive: true, force: true });
-      resolve({ ok: false, text: "", usage, error: `子进程起不来：${String(error)}` });
+      resolve({ ok: false, text: "", usage, ms: Date.now() - startedAt, error: `子进程起不来：${String(error)}` });
       return;
     }
 
@@ -219,13 +250,13 @@ function runChild(
     let result = "";
     let stderr = "";
     let finished = false;
-    const finish = (outcome: ChildOutcome) => {
+    const finish = (outcome: Omit<ChildOutcome, "ms">) => {
       if (finished) return;
       finished = true;
       clearTimeout(timer);
       signal.removeEventListener("abort", abort);
       rmSync(promptDir, { recursive: true, force: true });
-      resolve(outcome);
+      resolve({ ...outcome, ms: Date.now() - startedAt });
     };
     const abort = () => {
       try {
@@ -407,7 +438,51 @@ export function readPluginFamilies(raw: string | undefined): string[] {
     .filter(Boolean);
 }
 
+/**
+ * M6-06：把一次运行的结果回报给主进程（写审计、进面板）。
+ * 失败一律吞掉——审计不该影响子任务本身。
+ */
+async function recordRun(
+  key: string,
+  agent: string,
+  task: string,
+  outcome: ChildOutcome,
+  dropped: string[],
+): Promise<void> {
+  const url = process.env.OMCP_GATE_URL;
+  const token = process.env.OMCP_GATE_TOKEN;
+  if (!url || !token) return;
+  try {
+    await fetch(`${url}/subagent/record`, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        key,
+        agent,
+        taskChars: task.length,
+        ok: outcome.ok,
+        ms: outcome.ms,
+        turns: outcome.usage.turns,
+        cost: outcome.usage.cost,
+        dropped,
+        resultChars: outcome.text.length,
+        error: outcome.error ? outcome.error.slice(0, 300) : undefined,
+      }),
+    });
+  } catch {
+    // 记录失败不影响结果
+  }
+}
+
 export default function subagentExt(api: ExtensionAPI): void {
+  /**
+   * M6-05：递归硬上限 1 层。
+   * 子进程会带 `OMCP_SUBAGENT_DEPTH=1`；这里直接返回，于是子代理的工具清单里没有 subagent，
+   * 想再派也派不出去——不是靠提示词劝阻，是根本拿不到工具。
+   */
+  const depth = Number(process.env.OMCP_SUBAGENT_DEPTH ?? 0) || 0;
+  if (depth > 0) return;
+
   /**
    * `OMCP_PLUGINS` 是**主进程下发的 JSON 数组**（`JSON.stringify(enabledFamilyKeys(...))`），
    * 不是逗号串。按逗号切会得到 `['["subagent"]']`，于是这里永远 return，
@@ -473,7 +548,12 @@ export default function subagentExt(api: ExtensionAPI): void {
       },
     ): Promise<ToolResult> {
       const cwd = process.env.OMCP_CWD || process.cwd();
-      const agents = discoverAgents(cwd, process.env.OMCP_AGENTS_DIR);
+      const agents = discoverAgents(
+        cwd,
+        process.env.OMCP_AGENTS_DIR,
+        process.env.OMCP_BUILTIN_AGENTS_DIR,
+        process.env.OMCP_MODE,
+      );
       const byName = new Map(agents.map((a) => [a.name, a]));
       const names = agents.map((a) => a.name).join(" / ") || "（一个都没有：在 <工作区>/.omcp/agents/*.md 里定义）";
 
@@ -492,6 +572,16 @@ export default function subagentExt(api: ExtensionAPI): void {
       }
 
       const abort = new AbortController();
+      /**
+       * M6-04：父会话当前激活的工具。子代理能用的 = 名册声明 ∩ 这一组；
+       * 拿不到（老版本 pi）就退化成「只读档收窄」。
+       */
+      let parentTools: string[] | undefined;
+      try {
+        parentTools = api.getActiveTools?.();
+      } catch {
+        parentTools = undefined;
+      }
       const sessionKey = process.env.OMCP_RUNTIME_ID ?? "subagent";
       const gate = await leaseGate(sessionKey);
       if (!gate.ok) {
@@ -507,8 +597,10 @@ export default function subagentExt(api: ExtensionAPI): void {
           let previous = "";
           for (const [index, task] of tasks.entries()) {
             const text = task.task.split("{previous}").join(previous);
-            const outcome = await runChild(byName.get(task.agent)!, text, abort.signal, gate);
-            results.push(line(task.agent, outcome, planTools(byName.get(task.agent)!.tools, gate.mode).dropped));
+            const outcome = await runChild(byName.get(task.agent)!, text, abort.signal, { ...gate, parentTools });
+            const plan = planTools(byName.get(task.agent)!.tools, gate.mode, parentTools);
+            results.push(line(task.agent, outcome, plan.dropped));
+            await recordRun(sessionKey, task.agent, text, outcome, plan.dropped);
             if (!outcome.ok) {
               return {
                 content: [{ type: "text", text: results.join("\n\n") }],
@@ -527,12 +619,10 @@ export default function subagentExt(api: ExtensionAPI): void {
             const index = next++;
             if (index >= tasks.length) return;
             const task = tasks[index]!;
-            const outcome = await runChild(byName.get(task.agent)!, task.task, abort.signal, gate);
-            results[index] = line(
-              task.agent,
-              outcome,
-              planTools(byName.get(task.agent)!.tools, gate.mode).dropped,
-            );
+            const outcome = await runChild(byName.get(task.agent)!, task.task, abort.signal, { ...gate, parentTools });
+            const plan = planTools(byName.get(task.agent)!.tools, gate.mode, parentTools);
+            results[index] = line(task.agent, outcome, plan.dropped);
+            await recordRun(sessionKey, task.agent, task.task, outcome, plan.dropped);
           }
         };
         await Promise.all(

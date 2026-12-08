@@ -59,6 +59,8 @@ import type {
   AssetsIndex,
   CanvasDoc,
   ModeId,
+  SubagentRun,
+  AgentSaveInput,
 } from "@oh-my-coding-pi/shared";
 import { APPROVAL_OPTIONS, APPROVAL_TITLE_PREFIX, UPLOAD_IMAGE_MAX_BYTES, UPLOAD_IMAGE_MAX_COUNT, normalizeMode } from "@oh-my-coding-pi/shared";
 import { isThinkingLevel } from "@oh-my-coding-pi/shared";
@@ -118,6 +120,16 @@ import {
   type SkillContext,
 } from "./skills";
 import { loadSkillState, saveSkillState, withManaged } from "./skill-state";
+import {
+  agentsForMode,
+  createAgent,
+  listAgents,
+  readAgentText,
+  saveAgentText,
+  saveBuiltinAgentAsProject,
+  setAgentEnabled,
+  type AgentContext,
+} from "./agents";
 import { SecretStore } from "./secrets";
 import { describeImage, formatDescription } from "./vision";
 import { exportRoute, isValidPlanPath, loadRoute, planAbsPath, saveRoute } from "./route";
@@ -863,7 +875,11 @@ function applyRuntimeServiceEnv(runtime: SessionRuntime): void {
     OMCP_GATE_TOKEN: subagentGateServer?.token ?? "",
     ...(() => {
       const dir = join(app.getPath("userData"), "agents");
-      return { OMCP_AGENTS_DIR: dir };
+      return {
+        OMCP_AGENTS_DIR: dir,
+        OMCP_BUILTIN_AGENTS_DIR: builtinAgentsRoot() ?? "",
+        OMCP_MODE: activeMode,
+      };
     })(),
     OMCP_MEMORY_DIR: memoryDirPath(),
     ...(browserService
@@ -4384,6 +4400,33 @@ ipcMain.on("app:ready", () => {
 });
 
 /* ------------------------------------------------------------------ */
+/* M6 子代理中心：名册 / 启停 / 编辑 / 运行记录                          */
+/* ------------------------------------------------------------------ */
+
+function builtinAgentsRoot(): string | null {
+  const resourcesPath = (process as unknown as { resourcesPath?: string }).resourcesPath;
+  const candidates = [
+    resourcesPath ? join(resourcesPath, "builtin-agents") : null,
+    join(app.getAppPath(), "resources", "builtin-agents"),
+    join(app.getAppPath(), "..", "..", "apps", "desktop", "resources", "builtin-agents"),
+  ].filter((p): p is string => Boolean(p));
+  for (const path of candidates) if (existsSync(path)) return path;
+  return null;
+}
+
+function agentContext(): AgentContext {
+  return {
+    workspaceRoot: workspaceRoot || null,
+    builtinRoot: builtinAgentsRoot(),
+    userDir: join(app.getPath("userData"), "agents"),
+    permissionMode: appSettings.permissionMode,
+  };
+}
+
+/** 最近 100 次子任务运行（从扩展回报，写在 audit.jsonl 同时留一份给面板） */
+const subagentRuns: SubagentRun[] = [];
+
+/* ------------------------------------------------------------------ */
 /* M5 技能中心：来源 / 状态 / 编辑 / 导入导出 / 按模式                    */
 /* ------------------------------------------------------------------ */
 
@@ -4426,7 +4469,10 @@ async function applySkills(restartIfChanged: boolean): Promise<{ paths: string[]
   const ctx = skillContext();
   const selected = skillsForMode(ctx, activeMode, appSettings.trustProject);
   const targets = [defaultRuntime, ...runtimeManager.all()];
-  for (const rt of targets) rt.setSkillPaths(managed ? selected.paths : null);
+  for (const rt of targets) {
+    rt.setSkillPaths(managed ? selected.paths : null);
+    rt.setEnv("OMCP_MODE", activeMode);
+  }
 
   const changed = JSON.stringify(selected.paths) !== JSON.stringify(appliedSkillPaths);
   appliedSkillPaths = selected.paths;
@@ -4545,6 +4591,66 @@ ipcMain.handle("skills:apply-mode", (_event, mode: string) => {
   if (["research", "developer", "office", "creative"].includes(mode)) activeMode = mode as ModeId;
   return applySkills(true);
 });
+
+ipcMain.handle("agents:list", () => listAgents(agentContext()));
+
+ipcMain.handle("agents:read", (_event, id: string) => readAgentText(agentContext(), String(id ?? "")));
+
+ipcMain.handle("agents:set-enabled", (_event, id: string, enabled: boolean) => {
+  const ok = setAgentEnabled(agentContext(), String(id ?? ""), enabled === true);
+  if (ok) {
+    auditLog?.write({
+      ts: new Date().toISOString(),
+      toolName: "agent",
+      ruleId: "agent:" + id,
+      decision: "allow",
+      scope: enabled ? "enable" : "disable",
+      summary: `子代理 ${id} ${enabled ? "启用" : "停用"}`,
+    });
+  }
+  return ok;
+});
+
+ipcMain.handle("agents:save", (_event, input: AgentSaveInput) => {
+  const res = saveAgentText(agentContext(), {
+    id: String(input?.id ?? ""),
+    name: String(input?.name ?? ""),
+    description: String(input?.description ?? ""),
+    tools: Array.isArray(input?.tools) ? input.tools.map((t) => String(t)) : [],
+    model: String(input?.model ?? "inherit"),
+    modes: Array.isArray(input?.modes) ? input.modes.map((m) => String(m)) : [],
+    systemPrompt: String(input?.systemPrompt ?? ""),
+  });
+  if (res.ok) {
+    auditLog?.write({
+      ts: new Date().toISOString(),
+      toolName: "agent",
+      ruleId: "agent:save",
+      decision: "allow",
+      scope: "write",
+      summary: `保存子代理 ${String(input?.id ?? "")}`,
+    });
+  }
+  return res;
+});
+
+ipcMain.handle("agents:create", (_event, slug: string, description: string, modes?: string[]) => {
+  const list = Array.isArray(modes)
+    ? modes.filter((m): m is ModeId => m === "research" || m === "developer" || m === "office" || m === "creative")
+    : [];
+  return createAgent(workspaceRoot || null, String(slug ?? ""), String(description ?? ""), list);
+});
+
+ipcMain.handle("agents:save-as-project", (_event, id: string, name?: string) =>
+  saveBuiltinAgentAsProject(agentContext(), String(id ?? ""), typeof name === "string" ? name : undefined),
+);
+
+ipcMain.handle("agents:for-mode", (_event, mode: string) => {
+  const m = ["research", "developer", "office", "creative"].includes(mode) ? mode : activeMode;
+  return agentsForMode(agentContext(), m, appSettings.trustProject).names;
+});
+
+ipcMain.handle("subagents:history", () => [...subagentRuns]);
 
 ipcMain.handle("skills:set-managed", async (_event, managed: boolean) => {
   const dir = app.getPath("userData");
@@ -7167,6 +7273,32 @@ app.whenReady().then(async () => {
   await kernelBroker.start();
   // 修改 4 · M4：子任务并发闸的入口（扩展进程来领名额）
   subagentGateServer = await startSubagentGateServer(subagentGate, {
+    onRecord: (key, record) => {
+      const run: SubagentRun = {
+        at: new Date().toISOString(),
+        agent: record.agent,
+        taskChars: record.taskChars,
+        ok: record.ok,
+        ms: record.ms,
+        turns: record.turns,
+        cost: record.cost,
+        dropped: record.dropped,
+        resultChars: record.resultChars,
+        ...(record.error ? { error: record.error } : {}),
+      };
+      subagentRuns.unshift(run);
+      if (subagentRuns.length > 100) subagentRuns.length = 100;
+      auditLog?.write({
+        ts: run.at,
+        toolName: "subagent",
+        ruleId: "subagent:" + record.agent,
+        decision: record.ok ? "allow" : "deny",
+        scope: "run",
+        summary: `${record.agent} · ${record.ms}ms · ${record.turns} 轮 · $${record.cost.toFixed(4)}${
+          record.dropped.length > 0 ? ` · 裁掉 ${record.dropped.join(",")}` : ""
+        } · key=${key}`,
+      });
+    },
     onError: (message) => console.error("[子任务闸]", message),
     // 子进程要继承这个槽**此刻**的 provider/model（env 是建进程那一刻的快照，换过模型就旧了）
     modelFor: (key) => {
