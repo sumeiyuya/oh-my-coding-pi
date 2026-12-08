@@ -13,8 +13,8 @@ Windows 桌面科研分析工具：**一个窗口做完「读数据 → 统计�
 
 ## 当前版本
 
-- 版本：**0.8.7**（2026-12-08）
-- 安装包：[Release v0.8.7](https://github.com/sumeiyuya/oh-my-coding-pi/releases/tag/v0.8.7) —— `oh.my.coding.pi.Setup.0.8.7.exe` + `SHA256SUMS.txt`
+- 版本：**0.8.8**（2026-12-08）
+- 安装包：[Release v0.8.7](https://github.com/sumeiyuya/oh-my-coding-pi/releases/tag/v0.8.8) —— `oh.my.coding.pi.Setup.0.8.8.exe` + `SHA256SUMS.txt`
 - 发布说明：[`docs/release-notes-0.8.6.md`](docs/release-notes-0.8.6.md) · 变更日志：[`CHANGELOG.md`](CHANGELOG.md)
 - 平台：Windows 10/11 x64（按当前用户安装，不需要管理员）；安装包未签名
 
@@ -98,7 +98,7 @@ Windows 桌面科研分析工具：**一个窗口做完「读数据 → 统计�
 - **递归一层**：子进程带 `OMCP_SUBAGENT_DEPTH=1`，扩展不注册 `subagent`，子代理拿不到再派的工具。
 - **运行记录**：每次子任务写一条审计（耗时、轮数、成本、被裁工具），面板留最近 100 条。
 
-### 跨模式接力（M7）
+### 跨模式接力（0.8.8 新增）
 
 - **一份接力包**：写进 `.omcp/handoffs/`，内容只有四样——目标、产物清单（含模型/权限档/内核）、
   统计摘要（n、R²、p）、三条约束（不重跑上游、不复制文件、缺口径先说明）。
@@ -121,14 +121,14 @@ Windows 桌面科研分析工具：**一个窗口做完「读数据 → 统计�
 
 ## 安装
 
-1. 从 [Release v0.8.7](https://github.com/sumeiyuya/oh-my-coding-pi/releases/tag/v0.8.7) 下载 `oh.my.coding.pi.Setup.0.8.7.exe` 与 `SHA256SUMS.txt`。
+1. 从 [Release v0.8.7](https://github.com/sumeiyuya/oh-my-coding-pi/releases/tag/v0.8.8) 下载 `oh.my.coding.pi.Setup.0.8.8.exe` 与 `SHA256SUMS.txt`。
 2. 双击安装；默认装到 `%LOCALAPPDATA%\Programs\oh my coding pi\`。
 3. 静默安装（PowerShell）：
 
 ```powershell
-Start-Process "oh my coding pi Setup 0.8.7.exe" -ArgumentList "/S" -Wait
+Start-Process "oh my coding pi Setup 0.8.8.exe" -ArgumentList "/S" -Wait
 # 指定目录：/D 必须放最后，且不能加引号
-Start-Process "oh my coding pi Setup 0.8.7.exe" -ArgumentList '/S', '/D=C:\Tools\oh my coding pi' -Wait
+Start-Process "oh my coding pi Setup 0.8.8.exe" -ArgumentList '/S', '/D=C:\Tools\oh my coding pi' -Wait
 ```
 
 > 不要在 Git Bash 里直接传 `/S`，MSYS 会把它当路径。用 PowerShell。
