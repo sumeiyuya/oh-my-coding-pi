@@ -1,6 +1,6 @@
 # M5 技能中心 · 验收（G5）
 
-- 版本：0.9.0
+- 版本：0.8.6
 - 日期：2026-12-08
 - 计划：`docs/m5-plan.md`
 - 自动化证据：`results/reports/m5-acceptance.json`（23 项，全过）
@@ -42,12 +42,12 @@
 
 ## 4. 发布清单
 
-- [x] `CHANGELOG.md` 0.9.0 段
-- [x] `docs/release-notes-0.9.0.md`
-- [x] 版本号 0.9.0
+- [x] `CHANGELOG.md` 0.8.6 段
+- [x] `docs/release-notes-0.8.6.md`
+- [x] 版本号 0.8.6
 - [x] 20 个内置随包（`apps/desktop/resources/builtin-skills`，`extraResources` 已配）
 - [ ] 安装包 + SHA-256
-- [ ] tag `v0.9.0` + push
+- [ ] tag `v0.8.6` + push
 - [ ] 四模式截图
 
 ## 5. 怎么复跑
