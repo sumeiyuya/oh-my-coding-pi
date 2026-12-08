@@ -44,3 +44,7 @@ vendor/
 # 本地会话 / 临时探针 / 方案元数据（含登录 URL 与个人数据，不进版本库）
 .dawn/
 .omcp/
+
+# 验收与运行产出的证据文件（docs 里引用结论，原始 JSON 不进版本库）
+results/reports/m4-acceptance*.json
+results/reports/m4-acceptance*.log

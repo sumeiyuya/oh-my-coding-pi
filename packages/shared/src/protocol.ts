@@ -1447,6 +1447,34 @@ export interface PreloadApi {
   /** M3-05：任务清单（.omcp/tasks.json，原子写，最多 500 条） */
   listTasks(): Promise<TasksLoadResult>;
   saveTasks(tasks: TaskItem[]): Promise<{ ok: boolean; error?: string }>;
+  /** M4-01：素材索引（扫描 figures/、results/、data/processed/ 下的图片与素材文件） */
+  listAssets(force?: boolean): Promise<AssetsIndex>;
+  /** M4-01：缩略图（nativeImage 缩小，长边 ≤ maxSide）；超限或读不了给 error 而不是抛 */
+  assetThumb(path: string, maxSide?: number): Promise<AssetThumbResult>;
+  /** M4-01：原图 dataUrl，画布插入时用 */
+  assetData(path: string): Promise<AssetDataResult>;
+  /** M4-03：草稿列表（.omcp/drafts/<slug>/） */
+  listDrafts(): Promise<DraftListResult>;
+  /** M4-03：把一版草稿落到 .omcp/drafts/<slug>/v<n>.md */
+  saveDraft(input: { slug?: string; title?: string; text: string; source?: string }): Promise<DraftSaveResult>;
+  /** M4-04：读一版正文（并列 diff 用） */
+  readDraft(slug: string, version: number): Promise<DraftReadResult>;
+  /** M4-05：采用一版草稿 → results/drafts/<slug>.md（同名旧文件转 .bak） */
+  adoptDraft(input: { slug: string; version: number }): Promise<DraftAdoptResult>;
+  /** M4-06：画布文档读写（.omcp/canvas/<slug>.json） */
+  listCanvas(): Promise<CanvasListResult>;
+  loadCanvas(slug: string): Promise<CanvasLoadResult>;
+  saveCanvas(doc: CanvasDoc): Promise<{ ok: boolean; error?: string }>;
+  /** M4-08：导出画布；取消返回 null */
+  exportCanvasPng(doc: CanvasDoc): Promise<{ path: string | null; error?: string }>;
+  exportCanvasPdf(doc: CanvasDoc): Promise<{ path: string | null; error?: string }>;
+  /** M4-10：选择目录（恢复目标父目录） */
+  pickDirectory(): Promise<{ path: string | null }>;
+  /** M4-09：工作区文件快照 */
+  listSnapshots(): Promise<SnapshotListResult>;
+  createSnapshot(label?: string): Promise<SnapshotCreateResult>;
+  /** M4-10：恢复到**新目录**（目标已存在直接拒绝，绝不覆盖原工作区） */
+  restoreSnapshot(input: { ts: string; target: string }): Promise<SnapshotRestoreResult>;
   /** M3-02：把文档卡导出成 docx（用户选路径；取消返回 null） */
   exportDocx(card: DocCard): Promise<{ path: string | null; error?: string }>;
   /** M3-03：导出成 PDF（Chromium printToPDF；取消返回 null） */
@@ -1801,6 +1829,201 @@ export interface GitCommit {
   author: string;
   date: string;
   subject: string;
+}
+
+/* ---------------------------------------------------------------- 素材（M4） */
+
+export type AssetProblem = "too-large" | "unreadable";
+
+/** 一条素材。path 是工作区相对路径（统一 / 分隔）。 */
+export interface AssetEntry {
+  path: string;
+  name: string;
+  ext: string;
+  bytes: number;
+  /** 毫秒时间戳；用来判断索引是否过期 */
+  mtime: number;
+  /** 扫描来源目录（figures / results / data/processed） */
+  source: string;
+  /** 已知尺寸时才有（缩略图生成后回填） */
+  width?: number;
+  height?: number;
+  problem?: AssetProblem;
+}
+
+export interface AssetsIndex {
+  generatedAt: string;
+  entries: AssetEntry[];
+  /** 扫过的文件数（含被排除的） */
+  scanned: number;
+  /** 命中排除表跳过的条目数 */
+  skipped: number;
+  /** 超出上限被截断 */
+  truncated: boolean;
+  error?: string;
+}
+
+export interface AssetThumbResult {
+  path: string;
+  dataUrl: string | null;
+  width?: number;
+  height?: number;
+  error?: string;
+}
+
+export interface AssetDataResult {
+  path: string;
+  dataUrl: string | null;
+  bytes: number;
+  width?: number;
+  height?: number;
+  error?: string;
+}
+
+/* ---------------------------------------------------------------- 草稿与变体（M4） */
+
+export interface DraftVariant {
+  version: number;
+  title: string;
+  /** 相对 .omcp/drafts/<slug>/ 的文件名 */
+  file: string;
+  bytes: number;
+  mtime: string;
+  source?: string;
+  /** 已被采用过 */
+  adopted?: boolean;
+}
+
+export interface Draft {
+  slug: string;
+  title: string;
+  variants: DraftVariant[];
+  updatedAt: string;
+}
+
+export interface DraftListResult {
+  drafts: Draft[];
+  error?: string;
+}
+
+export interface DraftSaveResult {
+  ok: boolean;
+  slug?: string;
+  version?: number;
+  error?: string;
+}
+
+export interface DraftAdoptResult {
+  ok: boolean;
+  path?: string;
+  backup?: string;
+  error?: string;
+}
+
+export interface DraftReadResult {
+  slug: string;
+  version: number;
+  text: string;
+  error?: string;
+}
+
+/* ---------------------------------------------------------------- 画布（M4） */
+
+export type CanvasLayerKind = "image" | "text";
+
+export interface CanvasLayer {
+  id: string;
+  kind: CanvasLayerKind;
+  /** 图片层：工作区相对路径；文字层：不写 */
+  path?: string;
+  /** 文字层内容 */
+  text?: string;
+  /** 左上角相对页面左上角的坐标（画布单位 = px，与导出像素 1:1） */
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** 文字层字号 */
+  fontSize?: number;
+  /** 文字层颜色（#rrggbb） */
+  color?: string;
+  /** 文字层对齐 */
+  align?: "left" | "center" | "right";
+  /** 图片层等效透明度 0–1 */
+  opacity?: number;
+}
+
+export interface CanvasDoc {
+  version: 1;
+  slug: string;
+  title: string;
+  /** 页面像素尺寸；导出 PNG 就是这个尺寸 */
+  page: { width: number; height: number; background: string };
+  /** 图层顺序 = 数组顺序，越靠后越在上层 */
+  layers: CanvasLayer[];
+  updatedAt: string;
+}
+
+export interface CanvasSummary {
+  slug: string;
+  title: string;
+  layers: number;
+  page: { width: number; height: number };
+  updatedAt: string;
+}
+
+export interface CanvasListResult {
+  canvases: CanvasSummary[];
+  error?: string;
+}
+
+export interface CanvasLoadResult {
+  doc: CanvasDoc | null;
+  error?: string;
+}
+
+/* ---------------------------------------------------------------- 快照（M4） */
+
+export interface SnapshotEntry {
+  path: string;
+  bytes: number;
+  hash: string;
+  /** 快照里存了副本（否则只记哈希） */
+  stored: boolean;
+}
+
+export interface SnapshotSummary {
+  ts: string;
+  label?: string;
+  createdAt: string;
+  files: number;
+  bytes: number;
+  /** 相对上次快照：新增 / 修改 / 删除的条数 */
+  added: number;
+  changed: number;
+  removed: number;
+  /** 只记哈希没存副本的条数（超限降级） */
+  unstored: number;
+}
+
+export interface SnapshotListResult {
+  snapshots: SnapshotSummary[];
+  error?: string;
+}
+
+export interface SnapshotCreateResult {
+  ok: boolean;
+  summary?: SnapshotSummary;
+  error?: string;
+}
+
+export interface SnapshotRestoreResult {
+  ok: boolean;
+  /** 实际写出的文件数 */
+  written: number;
+  /** 逐条失败明细（路径 + 原因） */
+  failures: { path: string; error: string }[];
+  error?: string;
 }
 
 /** 一次产出的“复现信息”：不够完整也没关系，缺的字段不写。 */

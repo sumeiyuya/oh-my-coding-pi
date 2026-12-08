@@ -23,8 +23,10 @@ export const DOCK_PANEL_DEFS: Record<string, DockPanelDef> = {
   docs: { id: "docs", label: "文档", hint: "最近文档与模板（M3）" },
   tasks: { id: "tasks", label: "任务", hint: "待办与截止（M3）" },
   schedule: { id: "schedule", label: "日程", hint: "ICS 只读导入（M3）" },
-  canvas: { id: "canvas", label: "画布", hint: "一页画布（M4）" },
-  assets: { id: "assets", label: "素材", hint: "素材库与色板（M4）" },
+  canvas: { id: "canvas", label: "画布", hint: "拼版画布：拖图与文字，导出 PNG / PDF（M4）" },
+  assets: { id: "assets", label: "素材", hint: "figures/ 与 results/ 下的图片（M4）" },
+  drafts: { id: "drafts", label: "草稿", hint: "变体与并排 diff，采用后落到 results/drafts/（M4）" },
+  snapshots: { id: "snapshots", label: "快照", hint: "工作区文件快照；恢复只写新目录（M4）" },
 };
 
 /** M0-07 的默认页签顺序；M0-07 之后由模式 registry 决定子集。 */

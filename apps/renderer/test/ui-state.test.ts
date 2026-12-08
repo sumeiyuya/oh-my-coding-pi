@@ -230,11 +230,19 @@ test("M0-07：旧右坞页签值仍可读，未知值回落 files", () => {
   assert.equal(loadUiState().dockTab, "files");
 });
 
-test("M0-07：保存未知页签时按 files 落盘（docs 已入全集，改用 canvas 举例）", () => {
+test("M0-07：保存未知页签时按 files 落盘（M4 起 canvas/assets 已入全集，改用不存在的 id）", () => {
   const s = freshStorage();
-  saveUiState({ dockTab: "canvas" });
+  saveUiState({ dockTab: "no-such-panel" });
   assert.equal(s.getItem("omcp.global.dock-tab"), "files");
   assert.equal(loadUiState().dockTab, "files");
+});
+
+test("M4：canvas / assets / drafts / snapshots 都是合法页签", () => {
+  const s = freshStorage();
+  for (const id of ["canvas", "assets", "drafts", "snapshots"]) {
+    saveUiState({ dockTab: id });
+    assert.equal(loadUiState().dockTab, id);
+  }
 });
 
 /* ---------------------------------------------------------------- M0-11 */

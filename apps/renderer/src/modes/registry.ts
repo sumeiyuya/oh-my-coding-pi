@@ -19,7 +19,7 @@ export interface ComposerChip {
   id: string;
   label: string;
   /** 已接上行为时才写；没有这个字段的 chip 仍只做展示（M1-07 起） */
-  action?: "caption";
+  action?: "caption" | "canvas" | "image";
 }
 
 export interface ModeUi {
@@ -101,13 +101,13 @@ export const MODE_UI: Record<ModeId, ModeUi> = {
     en: "Muse",
     defaultTheme: "aurora",
     icon: "spark",
-    // 画布/素材面板在 M4 加入；先把产物放前面
-    dockTabs: ["artifacts", "files", "notebook", "run"],
+    // M4：素材 / 画布 / 草稿 / 快照 四个面板 + 产物与文件兜底
+    dockTabs: ["assets", "canvas", "drafts", "snapshots", "artifacts", "files"],
     chips: [
-      { id: "image", label: "图片" },
-      { id: "canvas", label: "画布" },
+      { id: "image", label: "图片", action: "image" },
+      { id: "canvas", label: "画布", action: "canvas" },
       { id: "voice", label: "语音" },
-      { id: "cite", label: "引用" },
+      { id: "cite", label: "引用", action: "caption" },
     ],
     skillPack: "builtin/creative",
   },

@@ -56,6 +56,8 @@ import type {
   WorkspaceInfo,
   WorkspaceIndexEntry,
   WorkspaceOpenResult,
+  AssetsIndex,
+  CanvasDoc,
 } from "@oh-my-coding-pi/shared";
 import { APPROVAL_OPTIONS, APPROVAL_TITLE_PREFIX, UPLOAD_IMAGE_MAX_BYTES, UPLOAD_IMAGE_MAX_COUNT, normalizeMode } from "@oh-my-coding-pi/shared";
 import { isThinkingLevel } from "@oh-my-coding-pi/shared";
@@ -87,6 +89,16 @@ import { ArtifactLedger } from "./artifact-ledger";
 import { gitDiff, gitLog, gitStatus } from "./git-service";
 import { docCardToDocx, docCardToHtml, docxFileName, pdfFileName } from "./doc-export";
 import { loadTasks, saveTasks } from "./task-store";
+import {
+  readAssetIndexFile,
+  scanAssetIndex,
+  writeAssetIndexFile,
+} from "./asset-index";
+import { assetData, assetThumb, clearAssetCache } from "./asset-service";
+import { adoptDraft, listDrafts, readDraft, saveDraft } from "./draft-store";
+import { listCanvas, loadCanvas, saveCanvas } from "./canvas-store";
+import { canvasToPdf, canvasToPng } from "./canvas-export";
+import { createSnapshot, listSnapshots, restoreSnapshot } from "./snapshot-service";
 import { ArtifactService } from "./artifact-service";
 import { GrantStore } from "./grants";
 import { AuditLog, type AuditEntry } from "./audit";
@@ -1332,6 +1344,8 @@ function activateWorkspaceView(root: string): boolean {
   policyService?.reload();
   invalidateWorkspaceIndex();
   sessionListCache.clear();
+  assetIndexCache = null;
+  clearAssetCache();
   return true;
 }
 
@@ -2605,6 +2619,236 @@ ipcMain.handle("doc:export-pdf", async (_event, card: DocCard) => {
 });
 
 /* M3-05：任务清单（原子写；损坏从 .bak 恢复） */
+/* M4-01：素材索引（扫盘结果缓存在内存与 .omcp/assets/index.json） */
+let assetIndexCache: AssetsIndex | null = null;
+
+ipcMain.handle("assets:list", (_event, force?: unknown): AssetsIndex => {
+  if (!workspaceRoot) {
+    return {
+      generatedAt: new Date().toISOString(),
+      entries: [],
+      scanned: 0,
+      skipped: 0,
+      truncated: false,
+      error: "没有打开工作区",
+    };
+  }
+  if (!force && assetIndexCache) return assetIndexCache;
+  const prev = readAssetIndexFile(workspaceRoot) ?? assetIndexCache;
+  const index = scanAssetIndex(workspaceRoot, prev);
+  writeAssetIndexFile(workspaceRoot, index);
+  assetIndexCache = index;
+  return index;
+});
+
+ipcMain.handle("assets:thumb", (_event, path: unknown, maxSide?: unknown) => {
+  if (!workspaceRoot) return { path: "", dataUrl: null, error: "没有打开工作区" };
+  if (typeof path !== "string") return { path: "", dataUrl: null, error: "路径不完整" };
+  return assetThumb(workspaceRoot, path, typeof maxSide === "number" ? maxSide : undefined);
+});
+
+ipcMain.handle("assets:data", (_event, path: unknown) => {
+  if (!workspaceRoot) return { path: "", dataUrl: null, bytes: 0, error: "没有打开工作区" };
+  if (typeof path !== "string") return { path: "", dataUrl: null, bytes: 0, error: "路径不完整" };
+  return assetData(workspaceRoot, path);
+});
+
+/* M4-03/04/05：草稿与变体 */
+ipcMain.handle("drafts:list", () => (workspaceRoot ? listDrafts(workspaceRoot) : { drafts: [], error: "没有打开工作区" }));
+
+ipcMain.handle(
+  "drafts:save",
+  (_event, input: { slug?: string; title?: string; text: string; source?: string }) => {
+    if (!workspaceRoot) return { ok: false, error: "没有打开工作区" };
+    const res = saveDraft(workspaceRoot, {
+      slug: typeof input?.slug === "string" ? input.slug : undefined,
+      title: typeof input?.title === "string" ? input.title : undefined,
+      text: typeof input?.text === "string" ? input.text : "",
+      source: typeof input?.source === "string" ? input.source : undefined,
+    });
+    if (res.ok) {
+      auditLog?.write({
+        ts: new Date().toISOString(),
+        toolName: "draft",
+        ruleId: "draft:save",
+        decision: "allow",
+        scope: "write",
+        summary: `草稿 ${res.slug} v${res.version}`,
+      });
+    }
+    return res;
+  },
+);
+
+ipcMain.handle("drafts:read", (_event, slug: unknown, version: unknown) => {
+  if (!workspaceRoot) return { slug: "", version: 0, text: "", error: "没有打开工作区" };
+  if (typeof slug !== "string" || typeof version !== "number") {
+    return { slug: "", version: 0, text: "", error: "参数不完整" };
+  }
+  return readDraft(workspaceRoot, slug, version);
+});
+
+ipcMain.handle("drafts:adopt", (_event, input: { slug?: unknown; version?: unknown }) => {
+  if (!workspaceRoot) return { ok: false, error: "没有打开工作区" };
+  if (typeof input?.slug !== "string" || typeof input?.version !== "number") {
+    return { ok: false, error: "参数不完整" };
+  }
+  const res = adoptDraft(workspaceRoot, { slug: input.slug, version: input.version });
+  if (res.ok) {
+    auditLog?.write({
+      ts: new Date().toISOString(),
+      toolName: "draft",
+      ruleId: "draft:adopt",
+      decision: "allow",
+      scope: "write",
+      summary: `采用草稿 ${input.slug} v${input.version} → ${res.path}`,
+    });
+  }
+  return res;
+});
+
+/* M4-06/08：画布读写与导出 */
+ipcMain.handle("canvas:list", () => (workspaceRoot ? listCanvas(workspaceRoot) : { canvases: [], error: "没有打开工作区" }));
+
+ipcMain.handle("canvas:load", (_event, slug: unknown) => {
+  if (!workspaceRoot) return { doc: null, error: "没有打开工作区" };
+  if (typeof slug !== "string" || !slug.trim()) return { doc: null, error: "参数不完整" };
+  return loadCanvas(workspaceRoot, slug.trim());
+});
+
+ipcMain.handle("canvas:save", (_event, doc: CanvasDoc) => {
+  if (!workspaceRoot) return { ok: false, error: "没有打开工作区" };
+  if (!doc || typeof doc !== "object") return { ok: false, error: "画布数据不完整" };
+  return saveCanvas(workspaceRoot, doc);
+});
+
+/** 导出前把画布涉及的图片一次性读成 dataUrl；缺图不影响导出（层里会写「缺图」）。 */
+function canvasImages(doc: CanvasDoc): Map<string, string> {
+  const out = new Map<string, string>();
+  if (!workspaceRoot) return out;
+  const paths = new Set(
+    (Array.isArray(doc?.layers) ? doc.layers : [])
+      .filter((l) => l && l.kind === "image" && typeof l.path === "string")
+      .map((l) => String(l.path)),
+  );
+  for (const path of paths) {
+    try {
+      const res = assetData(workspaceRoot, path);
+      if (res.dataUrl) out.set(path, res.dataUrl);
+    } catch {
+      // 单张图读不了就留给占位层
+    }
+  }
+  return out;
+}
+
+async function pickCanvasPath(doc: CanvasDoc, extension: "png" | "pdf"): Promise<string | null> {
+  const dir = workspaceRoot ? join(workspaceRoot, "figures") : app.getPath("pictures");
+  try {
+    mkdirSync(dir, { recursive: true });
+  } catch {
+    // 建不出来就让对话框自己选
+  }
+  const safe = String(doc.title || doc.slug || "canvas")
+    .replace(/[\/:*?"<>|]/g, "-")
+    .trim()
+    .slice(0, 80) || "canvas";
+  const picked = await dialog.showSaveDialog(win!, {
+    defaultPath: join(dir, `${safe}.${extension}`),
+    filters: [{ name: extension.toUpperCase(), extensions: [extension] }],
+  });
+  return picked.canceled || !picked.filePath ? null : picked.filePath;
+}
+
+ipcMain.handle("canvas:export-png", async (_event, doc: CanvasDoc) => {
+  if (!doc || typeof doc !== "object") return { path: null, error: "画布数据不完整" };
+  if (!workspaceRoot) return { path: null, error: "没有打开工作区" };
+  const target = await pickCanvasPath(doc, "png");
+  if (!target) return { path: null };
+  try {
+    const res = await canvasToPng(doc, canvasImages(doc));
+    writeFileSync(target, res.buffer);
+    auditLog?.write({
+      ts: new Date().toISOString(),
+      toolName: "canvas",
+      ruleId: "canvas:export-png",
+      decision: "allow",
+      scope: "export",
+      summary: `导出画布 PNG ${res.width}×${res.height}：${doc.title}`,
+    });
+    return { path: target, width: res.width, height: res.height, scaled: res.scaled };
+  } catch (err) {
+    return { path: null, error: (err as Error).message };
+  }
+});
+
+ipcMain.handle("canvas:export-pdf", async (_event, doc: CanvasDoc) => {
+  if (!doc || typeof doc !== "object") return { path: null, error: "画布数据不完整" };
+  if (!workspaceRoot) return { path: null, error: "没有打开工作区" };
+  const target = await pickCanvasPath(doc, "pdf");
+  if (!target) return { path: null };
+  try {
+    const buf = await canvasToPdf(doc, canvasImages(doc));
+    writeFileSync(target, buf);
+    auditLog?.write({
+      ts: new Date().toISOString(),
+      toolName: "canvas",
+      ruleId: "canvas:export-pdf",
+      decision: "allow",
+      scope: "export",
+      summary: `导出画布 PDF：${doc.title}`,
+    });
+    return { path: target };
+  } catch (err) {
+    return { path: null, error: (err as Error).message };
+  }
+});
+
+/* M4-09/10：工作区快照与恢复到新目录 */
+ipcMain.handle("snapshots:list", () => (workspaceRoot ? listSnapshots(workspaceRoot) : { snapshots: [], error: "没有打开工作区" }));
+
+ipcMain.handle("snapshots:create", (_event, label?: unknown) => {
+  if (!workspaceRoot) return { ok: false, error: "没有打开工作区" };
+  const res = createSnapshot(workspaceRoot, typeof label === "string" ? label : undefined);
+  if (res.ok) {
+    auditLog?.write({
+      ts: new Date().toISOString(),
+      toolName: "snapshot",
+      ruleId: "snapshot:create",
+      decision: "allow",
+      scope: "write",
+      summary: `快照 ${res.summary?.ts}：${res.summary?.files ?? 0} 个文件`,
+    });
+  }
+  return res;
+});
+
+ipcMain.handle("dialog:pick-dir", async () => {
+  const picked = await dialog.showOpenDialog(win!, {
+    title: "选择恢复到哪个新目录",
+    properties: ["openDirectory", "createDirectory"],
+  });
+  if (picked.canceled || picked.filePaths.length === 0) return { path: null };
+  return { path: picked.filePaths[0] };
+});
+
+ipcMain.handle("snapshots:restore", (_event, input: { ts?: unknown; target?: unknown }) => {
+  if (!workspaceRoot) return { ok: false, written: 0, failures: [], error: "没有打开工作区" };
+  if (typeof input?.ts !== "string" || typeof input?.target !== "string") {
+    return { ok: false, written: 0, failures: [], error: "参数不完整" };
+  }
+  const res = restoreSnapshot(workspaceRoot, input.ts, input.target);
+  auditLog?.write({
+    ts: new Date().toISOString(),
+    toolName: "snapshot",
+    ruleId: "snapshot:restore",
+    decision: res.ok ? "allow" : "deny",
+    scope: "write",
+    summary: `快照 ${input.ts} → ${input.target}：${res.written} 个文件${res.error ? `（${res.error}）` : ""}`,
+  });
+  return res;
+});
+
 ipcMain.handle("tasks:list", () => (workspaceRoot ? loadTasks(workspaceRoot) : { tasks: [], recovered: false }));
 
 ipcMain.handle("tasks:save", (_event, tasks: TaskItem[]) =>

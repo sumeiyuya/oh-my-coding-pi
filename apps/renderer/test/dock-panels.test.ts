@@ -8,11 +8,43 @@ import {
 } from "../src/ui-state.ts";
 import { CORE_DOCK_TABS, DOCK_PANEL_DEFS, dockPanelLabel } from "../src/dock/panels.ts";
 
-test("核心页签顺序：四个 M0 页在前，M1 的 data 追在后", () => {
-  assert.deepEqual([...CORE_DOCK_PANEL_IDS], ["files", "notebook", "artifacts", "run", "data", "literature", "docs", "changes", "terminal", "tasks", "schedule"]);
+test("核心页签顺序：M0 四页在前，M1–M4 依次追加", () => {
+  assert.deepEqual([...CORE_DOCK_PANEL_IDS], [
+    "files",
+    "notebook",
+    "artifacts",
+    "run",
+    "data",
+    "literature",
+    "docs",
+    "changes",
+    "terminal",
+    "tasks",
+    "schedule",
+    "canvas",
+    "assets",
+    "drafts",
+    "snapshots",
+  ]);
   assert.deepEqual(
     CORE_DOCK_TABS.map((t) => t.id),
-    ["files", "notebook", "artifacts", "run", "data", "literature", "docs", "changes", "terminal", "tasks", "schedule"],
+    [
+    "files",
+    "notebook",
+    "artifacts",
+    "run",
+    "data",
+    "literature",
+    "docs",
+    "changes",
+    "terminal",
+    "tasks",
+    "schedule",
+    "canvas",
+    "assets",
+    "drafts",
+    "snapshots",
+  ],
   );
   assert.deepEqual(
     CORE_DOCK_TABS.slice(0, 4).map((t) => t.label),

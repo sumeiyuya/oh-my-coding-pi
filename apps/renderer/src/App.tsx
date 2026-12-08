@@ -21,6 +21,10 @@ import ChangesPane from "./ChangesPane";
 import DocsPane from "./DocsPane";
 import TasksPane from "./TasksPane";
 import SchedulePane from "./SchedulePane";
+import AssetsPane from "./AssetsPane";
+import CanvasPane from "./CanvasPane";
+import DraftsPane from "./DraftsPane";
+import SnapshotsPane from "./SnapshotsPane";
 import LogPane from "./LogPane";
 import AnalysisCard from "./AnalysisCard";
 import { buildCaptionPrompt } from "./figure-caption";
@@ -2581,6 +2585,24 @@ export default function App() {
     saveUiState({ dockTab: tab });
   };
 
+  /* M4：素材 → 画布的唯一通道（nonce 让 CanvasPane 知道这是一次新的插入） */
+  const [canvasInsert, setCanvasInsert] = useState<{ path: string; nonce: number } | null>(null);
+  const insertToCanvas = useCallback((path: string) => {
+    setCanvasInsert({ path, nonce: Date.now() });
+    setDockTab("canvas");
+  }, []);
+  /** 「图片」chip：直接插最近一张素材 */
+  const insertLatestAsset = useCallback(async () => {
+    try {
+      const index = (await window.api.listAssets(false)) as { entries: { path: string; problem?: string }[] };
+      const hit = index.entries.find((e) => !e.problem);
+      if (!hit) return;
+      insertToCanvas(hit.path);
+    } catch {
+      // 拿不到就什么也不做，不弹错——这只是个快捷入口
+    }
+  }, [insertToCanvas]);
+
   const toggleDock = () =>
     setDockOpen((open) => {
       const next = !open;
@@ -3613,6 +3635,26 @@ export default function App() {
                 >
                   {chip.label}
                 </button>
+              ) : chip.action === "canvas" ? (
+                <button
+                  type="button"
+                  className="mode-chip mode-chip-action"
+                  key={chip.id}
+                  title="切到画布面板"
+                  onClick={() => setDockTab("canvas")}
+                >
+                  {chip.label}
+                </button>
+              ) : chip.action === "image" ? (
+                <button
+                  type="button"
+                  className="mode-chip mode-chip-action"
+                  key={chip.id}
+                  title="把最近一张素材插进画布"
+                  onClick={() => void insertLatestAsset()}
+                >
+                  {chip.label}
+                </button>
               ) : (
                 <span className="mode-chip" key={chip.id} title={chip.label}>
                   {chip.label}
@@ -3824,6 +3866,15 @@ export default function App() {
         docs: <DocsPane active={dockOpen && ui.dockTab === "docs"} />,
         tasks: <TasksPane active={dockOpen && ui.dockTab === "tasks"} />,
         schedule: <SchedulePane active={dockOpen && ui.dockTab === "schedule"} />,
+        assets: <AssetsPane active={dockOpen && ui.dockTab === "assets"} onInsertImage={insertToCanvas} />,
+        canvas: (
+          <CanvasPane
+            active={dockOpen && ui.dockTab === "canvas"}
+            insertPath={canvasInsert}
+          />
+        ),
+        drafts: <DraftsPane active={dockOpen && ui.dockTab === "drafts"} />,
+        snapshots: <SnapshotsPane active={dockOpen && ui.dockTab === "snapshots"} />,
         terminal: (
           <LogPane
             active={dockOpen && ui.dockTab === "terminal"}

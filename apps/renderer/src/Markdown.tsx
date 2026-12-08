@@ -8,6 +8,8 @@ import "katex/dist/katex.min.css";
 import { copyText } from "./clipboard";
 import { parseDocCard } from "./doc-card";
 import DocCardView from "./DocCardView";
+import { parseDraftCard } from "./draft-card";
+import DraftCardView from "./DraftCardView";
 
 /** 复制按钮复制的是源码，不是渲染后的 HTML */
 export function CodeBlock({ code, lang }: { code: string; lang: string }) {
@@ -50,6 +52,12 @@ function MarkdownView({ text }: { text: string }) {
               const parsed = parseDocCard(body);
               if (parsed.ok) return <DocCardView card={parsed.card} />;
               return <CodeBlock code={body} lang={`omcp:doc · ${parsed.error}`} />;
+            }
+            // M4-04：草稿卡协议，同样「结构不对就原样显示」
+            if (lang === "omcp:draft") {
+              const parsed = parseDraftCard(body);
+              if (parsed.ok) return <DraftCardView draft={parsed.draft} />;
+              return <CodeBlock code={body} lang={`omcp:draft · ${parsed.error}`} />;
             }
             return <CodeBlock code={body} lang={lang} />;
           },

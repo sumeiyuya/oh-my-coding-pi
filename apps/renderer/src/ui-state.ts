@@ -19,7 +19,23 @@ import { normalizeMode, type ModeId } from "@oh-my-coding-pi/shared";
  * 右坞面板 id 的全集。前四个是 M0 的核心页签，后续里程碑依次追加；
  * 每个模式显示哪几个由 `MODU_UI[mode].dockTabs` 决定。
  */
-export const CORE_DOCK_PANEL_IDS = ["files", "notebook", "artifacts", "run", "data", "literature", "docs", "changes", "terminal", "tasks", "schedule"] as const;
+export const CORE_DOCK_PANEL_IDS = [
+  "files",
+  "notebook",
+  "artifacts",
+  "run",
+  "data",
+  "literature",
+  "docs",
+  "changes",
+  "terminal",
+  "tasks",
+  "schedule",
+  "canvas",
+  "assets",
+  "drafts",
+  "snapshots",
+] as const;
 
 export type DockPanelId = (typeof CORE_DOCK_PANEL_IDS)[number] | (string & {});
 

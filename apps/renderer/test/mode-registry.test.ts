@@ -3,7 +3,23 @@ import assert from "node:assert/strict";
 
 import { MODE_UI, MODE_UI_ORDER, getModeUi } from "../src/modes/registry.ts";
 
-const ALLOWED_TABS = ["files", "notebook", "artifacts", "run", "data", "literature", "changes", "terminal", "docs", "tasks", "schedule"];
+const ALLOWED_TABS = [
+  "files",
+  "notebook",
+  "artifacts",
+  "run",
+  "data",
+  "literature",
+  "changes",
+  "terminal",
+  "docs",
+  "tasks",
+  "schedule",
+  "canvas",
+  "assets",
+  "drafts",
+  "snapshots",
+];
 
 test("四套模式配置齐全且顺序稳定", () => {
   assert.deepEqual([...MODE_UI_ORDER], ["research", "developer", "office", "creative"]);
@@ -81,4 +97,24 @@ test("四套输入区 chips 各不相同，且每套 3–6 个", () => {
     // 科研 6 个（M1-07 加「图注」），其余 4 个；上限放到 6 是为了提示真正失控的增长
     assert.ok(n >= 3 && n <= 6, `${id} chips=${n}`);
   }
+});
+
+test("M4：创作模式把素材/画布/草稿/快照放进右坞", () => {
+  const tabs = MODE_UI.creative.dockTabs;
+  for (const id of ["assets", "canvas", "drafts", "snapshots"] as const) {
+    assert.ok(tabs.includes(id), `创作模式缺 ${id}`);
+  }
+  // 其他三个模式不该被这四个面板挤进来
+  for (const id of ["research", "developer", "office"] as const) {
+    for (const tab of ["assets", "canvas", "drafts", "snapshots"]) {
+      assert.ok(!MODE_UI[id].dockTabs.includes(tab), `${id} 不该有 ${tab}`);
+    }
+  }
+});
+
+test("M4：创作模式的 chips 接上画布与图片动作", () => {
+  const byId = new Map(MODE_UI.creative.chips.map((c) => [c.id, c]));
+  assert.equal(byId.get("image")?.action, "image");
+  assert.equal(byId.get("canvas")?.action, "canvas");
+  assert.equal(byId.get("cite")?.action, "caption");
 });
