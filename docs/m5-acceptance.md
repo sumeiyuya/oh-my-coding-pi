@@ -46,9 +46,21 @@
 - [x] `docs/release-notes-0.8.6.md`
 - [x] 版本号 0.8.6
 - [x] 20 个内置随包（`apps/desktop/resources/builtin-skills`，`extraResources` 已配）
-- [ ] 安装包 + SHA-256
-- [ ] tag `v0.8.6` + push
+- [x] 安装包 + SHA-256
+- [x] tag `v0.8.6` + push
+- [x] GitHub Release：https://github.com/sumeiyuya/oh-my-coding-pi/releases/tag/v0.8.6
 - [ ] 四模式截图
+
+安装包（本地构建，未签名）：
+
+| 项 | 值 |
+|---|---|
+| 文件 | `apps/desktop/release-0.8.6/oh my coding pi Setup 0.8.6.exe` |
+| 大小 | 141,120,147 字节 |
+| SHA-256 | `2c8fb63784256078826c7eb5c17398b703ee98d2931ff66a30e5b9aff00f9ac0` |
+| 随包内置技能 | `resources/builtin-skills/` 下 20 个 SKILL.md（已核对） |
+
+**没有**执行：在干净机器上装一遍、四模式截图、在真实 pi 会话里核对注入的技能索引。
 
 ## 5. 怎么复跑
 
