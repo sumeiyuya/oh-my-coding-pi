@@ -92,7 +92,8 @@
 - [x] 许可清单（`scripts/license-scan.mjs`）
 - [x] 安装包 + SHA-256
 - [ ] 四模式截图
-- [ ] git tag `v0.8.5` + push（等确认）
+- [x] git tag `v0.8.5` + push
+- [x] GitHub Release：https://github.com/sumeiyuya/oh-my-coding-pi/releases/tag/v0.8.5
 
 安装包（本地构建，未签名）：
 
@@ -103,7 +104,10 @@
 | SHA-256 | `39b33dcc54fc85836a148d38eb9cc2172c4b19fa58952c21401aee61e4d943d1` |
 | 构建 | `electron-builder --win nsis`（输出目录 `release-0.8.5`，因为 `release/win-unpacked.tmp` 被占用触发 EBUSY） |
 
-**没有**执行：在干净机器上装一遍、四模式截图、tag 与 push。
+**没有**执行：在干净机器上装一遍、四模式截图。
+
+发布信息：tag `v0.8.5` → `0f535f9`，资产 `oh.my.coding.pi.Setup.0.8.5.exe`（141,091,846 字节）
+与 `SHA256SUMS.txt`；release notes 取自 `docs/release-notes-0.8.5.md`。
 
 ## 5. 怎么复跑
 
