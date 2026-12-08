@@ -58,6 +58,7 @@ import type {
   WorkspaceOpenResult,
   AssetsIndex,
   CanvasDoc,
+  ModeId,
 } from "@oh-my-coding-pi/shared";
 import { APPROVAL_OPTIONS, APPROVAL_TITLE_PREFIX, UPLOAD_IMAGE_MAX_BYTES, UPLOAD_IMAGE_MAX_COUNT, normalizeMode } from "@oh-my-coding-pi/shared";
 import { isThinkingLevel } from "@oh-my-coding-pi/shared";
@@ -102,7 +103,21 @@ import { createSnapshot, listSnapshots, restoreSnapshot } from "./snapshot-servi
 import { ArtifactService } from "./artifact-service";
 import { GrantStore } from "./grants";
 import { AuditLog, type AuditEntry } from "./audit";
-import { createSkill, readSkill, scanSkills, setSkillEnabled } from "./skills";
+import {
+  createSkill,
+  exportSkill,
+  importSkill,
+  listSkills,
+  previewImport,
+  readSkillText,
+  saveBuiltinAsProject,
+  saveSkillText,
+  scanSkills as scanSkillEntries,
+  setSkillEnabledFor,
+  skillsForMode,
+  type SkillContext,
+} from "./skills";
+import { loadSkillState, saveSkillState, withManaged } from "./skill-state";
 import { SecretStore } from "./secrets";
 import { describeImage, formatDescription } from "./vision";
 import { exportRoute, isValidPlanPath, loadRoute, planAbsPath, saveRoute } from "./route";
@@ -4368,34 +4383,175 @@ ipcMain.on("app:ready", () => {
   }
 });
 
-ipcMain.handle("skills:list", (): SkillInfo[] => (workspaceRoot ? scanSkills(workspaceRoot) : []));
+/* ------------------------------------------------------------------ */
+/* M5 技能中心：来源 / 状态 / 编辑 / 导入导出 / 按模式                    */
+/* ------------------------------------------------------------------ */
 
-ipcMain.handle("skills:read", (_event, name: string): string | null =>
-  workspaceRoot ? readSkill(workspaceRoot, name) : null,
-);
+/** 用户级技能目录；USERPROFILE 拿不到时给 null（Windows 上不该发生）。 */
+function userSkillsRoot(): string | null {
+  const home = process.env.USERPROFILE || process.env.HOME;
+  return home ? join(home, ".agents", "skills") : null;
+}
 
-ipcMain.handle("skills:set-enabled", (_event, name: string, enabled: boolean): boolean => {
-  if (!workspaceRoot) return false;
-  const ok = setSkillEnabled(workspaceRoot, name, enabled);
-  if (ok) {
+/** 随包只读的内置技能根：打包读 resources/builtin-skills，开发态读 apps/desktop/resources。 */
+function builtinSkillsRoot(): string | null {
+  const resourcesPath = (process as unknown as { resourcesPath?: string }).resourcesPath;
+  const candidates = [
+    resourcesPath ? join(resourcesPath, "builtin-skills") : null,
+    join(app.getAppPath(), "resources", "builtin-skills"),
+    join(app.getAppPath(), "..", "..", "apps", "desktop", "resources", "builtin-skills"),
+  ].filter((p): p is string => Boolean(p));
+  for (const path of candidates) if (existsSync(path)) return path;
+  return null;
+}
+
+function skillContext(): SkillContext {
+  return {
+    workspaceRoot: workspaceRoot || null,
+    builtinRoot: builtinSkillsRoot(),
+    userRoot: userSkillsRoot(),
+    userDataDir: app.getPath("userData"),
+  };
+}
+
+/** 当前模式（技能按模式加载；由界面在切换模式时下发） */
+let activeMode: ModeId = "research";
+/** 上一次真正应用过的技能目录；用来判断「要不要重启」 */
+let appliedSkillPaths: string[] = [];
+
+/** 技能集变了才重启 pi；正在流式回复时不动它，等下次启动生效。 */
+async function applySkills(restartIfChanged: boolean): Promise<{ paths: string[]; names: string[]; restarted: boolean; deferred?: boolean }> {
+  const state = loadSkillState(app.getPath("userData"));
+  const managed = state.managed !== false;
+  const ctx = skillContext();
+  const selected = skillsForMode(ctx, activeMode, appSettings.trustProject);
+  const targets = [defaultRuntime, ...runtimeManager.all()];
+  for (const rt of targets) rt.setSkillPaths(managed ? selected.paths : null);
+
+  const changed = JSON.stringify(selected.paths) !== JSON.stringify(appliedSkillPaths);
+  appliedSkillPaths = selected.paths;
+  if (!managed || !restartIfChanged || !changed) return { ...selected, restarted: false };
+
+  // 正在跑就不打断：技能索引下次启动才更新
+  const stateRes = await defaultRuntime.rpc.request({ type: "get_state" }).catch(() => null);
+  if ((stateRes?.data as SessionState | undefined)?.isStreaming) {
+    return { ...selected, restarted: false, deferred: true };
+  }
+  defaultRuntime.stop();
+  setTimeout(() => defaultRuntime.start(), 300);
+  return { ...selected, restarted: true };
+}
+
+ipcMain.handle("skills:list", () => listSkills(skillContext()));
+
+ipcMain.handle("skills:read", (_event, id: string) => readSkillText(skillContext(), String(id ?? "")));
+
+ipcMain.handle("skills:set-enabled", (_event, id: string, enabled: boolean) => {
+  const res = setSkillEnabledFor(skillContext(), String(id ?? ""), enabled === true);
+  if (res.ok) {
     auditLog?.write({
       ts: new Date().toISOString(),
       toolName: "skill",
-      ruleId: "skill:" + name,
+      ruleId: "skill:" + id,
       decision: "allow",
       scope: enabled ? "enable" : "disable",
-      summary: `技能 ${name} ${enabled ? "启用" : "停用"}`,
+      summary: `技能 ${id} ${enabled ? "启用" : "停用"}`,
     });
-    // 技能清单在 pi 启动时读取，改动后重启才生效
-    defaultRuntime.stop();
-    setTimeout(() => defaultRuntime.start(), 300);
+    // 技能清单在 pi 启动时读取；受管模式下由 applySkills 统一重启
+    void applySkills(true);
   }
-  return ok;
+  return res.ok;
 });
 
-ipcMain.handle("skills:create", (_event, slug: string, description: string): string | null => {
-  if (!workspaceRoot) return null;
-  return createSkill(workspaceRoot, slug, description);
+ipcMain.handle("skills:create", (_event, slug: string, description: string, modes?: string[]) => {
+  const list = Array.isArray(modes)
+    ? modes.filter((m): m is ModeId => m === "research" || m === "developer" || m === "office" || m === "creative")
+    : [];
+  const created = createSkill(workspaceRoot || null, String(slug ?? ""), String(description ?? ""), list);
+  if (created) void applySkills(true);
+  return created;
+});
+
+ipcMain.handle("skills:save", (_event, input: unknown) => {
+  const raw = (input ?? {}) as Record<string, unknown>;
+  const res = saveSkillText(skillContext(), {
+    id: String(raw.id ?? ""),
+    name: String(raw.name ?? ""),
+    description: String(raw.description ?? ""),
+    modes: Array.isArray(raw.modes) ? raw.modes.map((m) => String(m)) : [],
+    body: String(raw.body ?? ""),
+    disableModelInvocation: raw.disableModelInvocation === true,
+  });
+  if (res.ok) {
+    auditLog?.write({
+      ts: new Date().toISOString(),
+      toolName: "skill",
+      ruleId: "skill:save",
+      decision: "allow",
+      scope: "write",
+      summary: `保存技能 ${String(raw.id ?? "")}`,
+    });
+    void applySkills(true);
+  }
+  return res;
+});
+
+ipcMain.handle("skills:save-as-project", (_event, id: string, name?: string) =>
+  saveBuiltinAsProject(skillContext(), String(id ?? ""), typeof name === "string" ? name : undefined),
+);
+
+ipcMain.handle("skills:preview-import", (_event, dir: string) => previewImport(String(dir ?? "")));
+
+ipcMain.handle("skills:import", (_event, dir: string) => {
+  const res = importSkill(skillContext(), String(dir ?? ""));
+  if (res.ok) {
+    auditLog?.write({
+      ts: new Date().toISOString(),
+      toolName: "skill",
+      ruleId: "skill:import",
+      decision: "allow",
+      scope: "write",
+      summary: `导入技能：${(res.imported ?? []).join(", ")}`,
+    });
+    void applySkills(true);
+  }
+  return res;
+});
+
+ipcMain.handle("skills:export", (_event, id: string, targetDir: string) => {
+  const res = exportSkill(skillContext(), String(id ?? ""), String(targetDir ?? ""));
+  if (res.ok) {
+    auditLog?.write({
+      ts: new Date().toISOString(),
+      toolName: "skill",
+      ruleId: "skill:export",
+      decision: "allow",
+      scope: "export",
+      summary: `导出技能 ${id}`,
+    });
+  }
+  return res;
+});
+
+ipcMain.handle("skills:for-mode", (_event, mode: string) => {
+  const m = (["research", "developer", "office", "creative"] as ModeId[]).includes(mode as ModeId)
+    ? (mode as ModeId)
+    : activeMode;
+  const res = skillsForMode(skillContext(), m, appSettings.trustProject);
+  return { paths: res.paths, names: res.names };
+});
+
+ipcMain.handle("skills:apply-mode", (_event, mode: string) => {
+  if (["research", "developer", "office", "creative"].includes(mode)) activeMode = mode as ModeId;
+  return applySkills(true);
+});
+
+ipcMain.handle("skills:set-managed", async (_event, managed: boolean) => {
+  const dir = app.getPath("userData");
+  const state = loadSkillState(dir);
+  const saved = saveSkillState(dir, withManaged(state, managed === true));
+  if (!saved.ok) return { ok: false, error: saved.error };
+  return { ok: true, ...(await applySkills(true)) };
 });
 
 /* ------------------------------------------------------------------ */
@@ -5943,12 +6099,12 @@ async function runSelftestMode(): Promise<void> {
       await sleep(2500);
 
       // 3) 启停（只重命名 SKILL.md）
-      const disabled = setSkillEnabled(workspaceRoot, "desc-stats", false);
+      const disabled = setSkillEnabledFor(skillContext(), "desc-stats", false).ok;
       await sleep(400);
-      const listOff = scanSkills(workspaceRoot).find((x) => x.name === "desc-stats")?.enabled ?? null;
-      const enabled = setSkillEnabled(workspaceRoot, "desc-stats", true);
+      const listOff = listSkills(skillContext()).find((x) => x.name === "desc-stats")?.enabled ?? null;
+      const enabled = setSkillEnabledFor(skillContext(), "desc-stats", true).ok;
       await sleep(400);
-      const listOn = scanSkills(workspaceRoot).find((x) => x.name === "desc-stats")?.enabled ?? null;
+      const listOn = listSkills(skillContext()).find((x) => x.name === "desc-stats")?.enabled ?? null;
 
       // 4) 让模型用技能跑一次
       const auditStart = (auditLog?.read(200) ?? []).length;

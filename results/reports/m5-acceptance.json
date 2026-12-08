@@ -1,0 +1,151 @@
+{
+  "at": "2026-12-08T05:59:08.469Z",
+  "fixture": "C:\\Users\\WUHAOY~1\\AppData\\Local\\Temp\\omcp-m5-wE5prv",
+  "checks": [
+    {
+      "id": "G5-6a",
+      "name": "内置技能 20 个",
+      "pass": true,
+      "detail": "20 个"
+    },
+    {
+      "id": "G5-6b",
+      "name": "全部通过校验",
+      "pass": true,
+      "detail": "无错误"
+    },
+    {
+      "id": "G5-6c",
+      "name": "模式分布 research 6 / developer 4 / office 5 / creative 5",
+      "pass": true,
+      "detail": "{\"creative\":5,\"developer\":4,\"office\":5,\"research\":6}"
+    },
+    {
+      "id": "G5-2a",
+      "name": "创作模式只加载 creative 包（+ 项目全模式技能）",
+      "pass": true,
+      "detail": "alt-text, draft-variants, figure-layout, palette-pick, snapshot-note"
+    },
+    {
+      "id": "G5-2b",
+      "name": "科研模式 6 个，且不含开发技能",
+      "pass": true,
+      "detail": "caption-bilingual, describe-stats, fig-pub, literature-share, mixed-model, ordination-nmds"
+    },
+    {
+      "id": "G5-2c",
+      "name": "项目级全模式技能进科研、限定模式的不进",
+      "pass": true,
+      "detail": "project-all"
+    },
+    {
+      "id": "G5-2d",
+      "name": "未信任本项目时项目技能一个都不加载",
+      "pass": true,
+      "detail": "caption-bilingual, describe-stats, fig-pub, literature-share, mixed-model, ordination-nmds"
+    },
+    {
+      "id": "G5-1a",
+      "name": "同名时项目级胜出、内置被标遮蔽",
+      "pass": true,
+      "detail": "project + builtin(被覆盖)"
+    },
+    {
+      "id": "G5-2e",
+      "name": "被覆盖的内置不进入加载集",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "G5-3a",
+      "name": "内置停用写状态表",
+      "pass": true,
+      "detail": "builtin:fig-pub"
+    },
+    {
+      "id": "G5-3b",
+      "name": "停用后不再出现在加载集",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "G5-3c",
+      "name": "项目级停用改了文件名",
+      "pass": true,
+      "detail": "SKILL.md.disabled"
+    },
+    {
+      "id": "G5-3d",
+      "name": "保存后能读回新描述与模式",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "G5-3e",
+      "name": "非法名字被拒，文件不变",
+      "pass": true,
+      "detail": "name 只能是小写字母、数字与连字符，且 ≤ 64 字符"
+    },
+    {
+      "id": "G5-3f",
+      "name": "内置技能拒绝直接保存",
+      "pass": true,
+      "detail": "内置技能是随包只读的；可以「另存为项目技能」再改"
+    },
+    {
+      "id": "G5-3g",
+      "name": "新建技能带模板与模式",
+      "pass": true,
+      "detail": "temp-skill"
+    },
+    {
+      "id": "G5-4a",
+      "name": "预览同时给出合法与非法技能",
+      "pass": true,
+      "detail": "bad-skill:错 good-skill:可导入"
+    },
+    {
+      "id": "G5-4b",
+      "name": "只有非法技能时导入被拒且零写入",
+      "pass": true,
+      "detail": "没有可导入的技能"
+    },
+    {
+      "id": "G5-4c",
+      "name": "合法技能导入成功、非法的不创建",
+      "pass": true,
+      "detail": "good-skill"
+    },
+    {
+      "id": "G5-4d",
+      "name": "同名再导入被拒（不覆盖）",
+      "pass": true,
+      "detail": "bad-skill：frontmatter 缺少 description（模型靠它判断何时使用）；good-skill：项目里已有同名技能，未覆盖"
+    },
+    {
+      "id": "G5-4e",
+      "name": "导入后列表数量 +1",
+      "pass": true,
+      "detail": "24 → 25"
+    },
+    {
+      "id": "G5-5a",
+      "name": "导出写出整份目录",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "G5-5b",
+      "name": "导出目录能被识别为技能",
+      "pass": true,
+      "detail": "temp-skill"
+    },
+    {
+      "id": "G5-5c",
+      "name": "导出再导入，正文与模式一致",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "pass": true
+}

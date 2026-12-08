@@ -25,6 +25,7 @@ import AssetsPane from "./AssetsPane";
 import CanvasPane from "./CanvasPane";
 import DraftsPane from "./DraftsPane";
 import SnapshotsPane from "./SnapshotsPane";
+import SkillsPane from "./SkillsPane";
 import LogPane from "./LogPane";
 import AnalysisCard from "./AnalysisCard";
 import { buildCaptionPrompt } from "./figure-caption";
@@ -45,7 +46,6 @@ import {
 } from "./ui-state";
 import ProviderSetupDialog from "./ProviderSetupDialog";
 import ContextMeter from "./ContextMeter";
-import Skills from "./Skills";
 import Route from "./Route";
 import ApprovalModal from "./ApprovalModal";
 import FilePreview from "./FilePreview";
@@ -592,6 +592,15 @@ export default function App() {
   const [themeMode, setThemeMode] = useState<ThemeMode>(ui.themeMode);
   /** M0-04：当前模式来自持久化；切换只改 state + 落盘，不碰内核与会话。 */
   const [mode, setMode] = useState<ModeId>(ui.mode);
+
+  /**
+   * M5-05：技能按模式加载。
+   * 模式变了就让主进程重算一次技能集——只有集合真的变了才重启 pi；
+   * 正在流式回复时会延后到下次启动，不打断。
+   */
+  useEffect(() => {
+    void window.api.applySkillsMode(mode).catch(() => undefined);
+  }, [mode, workspace?.root]);
 
   // M2-09：开发模式下给状态栏一份 git 摘要（60s 一次，切工作区/切模式时立刻刷）
   const [gitBrief, setGitBrief] = useState<{ branch: string | null; changes: number } | null>(null);
@@ -3875,6 +3884,13 @@ export default function App() {
         ),
         drafts: <DraftsPane active={dockOpen && ui.dockTab === "drafts"} />,
         snapshots: <SnapshotsPane active={dockOpen && ui.dockTab === "snapshots"} />,
+        skills: (
+          <SkillsPane
+            active={dockOpen && ui.dockTab === "skills"}
+            mode={mode}
+            onChanged={() => void window.api.applySkillsMode(mode)}
+          />
+        ),
         terminal: (
           <LogPane
             active={dockOpen && ui.dockTab === "terminal"}
@@ -3903,7 +3919,13 @@ export default function App() {
               {/* 浮层遮住了主区横幅，只读时在浮层里再放一份 */}
               {policy?.mode === "readonly" && <ReadonlyBanner />}
               {overlay === "permissions" && <Permissions />}
-              {overlay === "skills" && <Skills />}
+              {overlay === "skills" && (
+                <SkillsPane
+                  active={overlay === "skills"}
+                  mode={mode}
+                  onChanged={() => void window.api.applySkillsMode(mode)}
+                />
+              )}
               {overlay === "settings" && <Settings themeMode={themeMode} onThemeModeChange={setThemeMode} onResetModeIntro={resetModeIntro} />}
             </div>
           </div>

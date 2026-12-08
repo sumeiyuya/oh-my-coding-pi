@@ -19,6 +19,7 @@ const ALLOWED_TABS = [
   "assets",
   "drafts",
   "snapshots",
+  "skills",
 ];
 
 test("四套模式配置齐全且顺序稳定", () => {

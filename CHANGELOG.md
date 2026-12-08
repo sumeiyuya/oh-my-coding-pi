@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## 0.9.0 — 2026-12-08
+
+技能中心（M5）。
+
+- **三种来源**：本项目 `.agents/skills/`、用户级 `~/.agents/skills/`、随包只读 `builtin-skills/<mode>/`；同名优先级 项目 > 用户 > 内置，被覆盖的标出来。
+- **按模式加载**：pi 启动用 `--no-skills --skill <dir>…`；内置按目录包分模式，项目/用户级按 frontmatter `modes:`（缺省全模式）；未信任本项目时项目技能不加载。
+- **内置 20 个**：research 6 / developer 4 / office 5 / creative 5，全部通过校验。
+- **编辑器**：`name`/`description`/`modes` 结构化字段 + 正文文本域 + 实时校验；保存留 `.bak`；内置只读，可「另存为项目技能」。
+- **导入导出**：普通目录；导入先预览校验与文件数，同名不覆盖；导出整份目录（含 scripts/references/assets）。
+- **状态**：`%APPDATA%/omcp/skills-state.json` 只记停用；技能面板可关掉「按模式接管」回到 pi 自己发现。
+
+已知限制：内置技能升级不跟随；编辑器不支持改名与富文本预览；切换模式可能重启 pi；导入只做静态校验，正文要自己读一遍。
+
 ## 0.8.5 — 2026-12-08
 
 创作模式（M4）。

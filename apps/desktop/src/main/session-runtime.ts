@@ -221,6 +221,11 @@ export class SessionRuntime {
     this.supervisor.setTrustProject(trust);
   }
 
+  /** M5-05：按模式选出的技能目录；null = 不受管 */
+  setSkillPaths(paths: string[] | null): void {
+    this.supervisor.setSkillPaths(paths);
+  }
+
   setModel(provider: string, model: string): void {
     this.supervisor.setModel(provider, model);
   }

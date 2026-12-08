@@ -1,6 +1,6 @@
 {
   "name": "@oh-my-coding-pi/desktop",
-  "version": "0.8.5",
+  "version": "0.9.0",
   "private": true,
   "description": "oh my coding pi desktop shell",
   "main": "./out/main/index.js",
@@ -33,6 +33,10 @@
       {
         "from": "resources/provider-catalog.json",
         "to": "provider-catalog.json"
+      },
+      {
+        "from": "resources/builtin-skills",
+        "to": "builtin-skills"
       },
       {
         "from": "../../packages/kernel-sidecar",

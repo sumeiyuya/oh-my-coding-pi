@@ -516,14 +516,59 @@ export interface DescribeResult {
   error?: string;
 }
 
+export type SkillSource = "builtin" | "project" | "user";
+
 export interface SkillInfo {
+  /** `source:name`，跨来源唯一 */
+  id: string;
   name: string;
   description: string;
-  /** 相对工作区，例如 .agents/skills/desc-stats/SKILL.md */
+  /** 展示用路径：项目级是工作区相对路径，用户级带 `~`，内置是 `builtin:<mode>/<name>` */
   path: string;
   enabled: boolean;
   /** 校验问题；空数组表示可用 */
   errors: string[];
+  /** 可用但有提示（正文为空、未知字段等） */
+  warnings?: string[];
+  source: SkillSource;
+  /** 空数组 = 所有模式可见 */
+  modes: string[];
+  /** 内置技能只读 */
+  readonly: boolean;
+  /** 同名但被更高优先级来源覆盖 */
+  shadowed?: boolean;
+  bytes?: number;
+}
+
+export interface SkillSaveInput {
+  id: string;
+  name: string;
+  description: string;
+  modes: string[];
+  body: string;
+  disableModelInvocation?: boolean;
+}
+
+export interface SkillWriteResult {
+  ok: boolean;
+  error?: string;
+  warnings?: string[];
+}
+
+export interface SkillImportPreview {
+  ok: boolean;
+  /** 目录里发现的技能（通常 1 个，也允许一个目录放多个） */
+  skills: {
+    dir: string;
+    name: string;
+    description: string;
+    modes: string[];
+    errors: string[];
+    warnings: string[];
+    bytes: number;
+    files: number;
+  }[];
+  error?: string;
 }
 
 export interface UpdateCheckResult {
@@ -1499,9 +1544,26 @@ export interface PreloadApi {
   setPlanMode(enabled: boolean): Promise<PlanGateStatus>;
   approvePlan(planPath: string): Promise<PlanGateStatus>;
   listSkills(): Promise<SkillInfo[]>;
-  readSkill(name: string): Promise<string | null>;
-  setSkillEnabled(name: string, enabled: boolean): Promise<boolean>;
-  createSkill(slug: string, description: string): Promise<string | null>;
+  /** 传 `source:name` 或裸名字（裸名字按 project → user → builtin 找） */
+  readSkill(id: string): Promise<string | null>;
+  setSkillEnabled(id: string, enabled: boolean): Promise<boolean>;
+  createSkill(slug: string, description: string, modes?: string[]): Promise<string | null>;
+  /** M5-07：保存编辑器内容（内置技能拒绝，需另存为项目技能） */
+  saveSkill(input: SkillSaveInput): Promise<SkillWriteResult>;
+  /** M5-09：预览一个待导入目录（不写任何东西） */
+  previewSkillImport(dir: string): Promise<SkillImportPreview>;
+  /** M5-09：确认导入到项目级 */
+  importSkill(dir: string): Promise<SkillWriteResult>;
+  /** M5-10：导出技能到用户选的目录 */
+  exportSkill(id: string, targetDir: string): Promise<SkillWriteResult>;
+  /** M5-04：当前模式实际会加载哪些技能目录（验收与调试用） */
+  skillsForMode(mode: string): Promise<{ paths: string[]; names: string[] }>;
+  /** M5-05：把当前模式应用到 pi（技能集变了才重启；流式回复中会延后） */
+  applySkillsMode(mode: string): Promise<{ paths: string[]; names: string[]; restarted: boolean; deferred?: boolean }>;
+  /** M5-07：内置技能只读 → 另存为项目级副本 */
+  saveBuiltinAsProject(id: string, name?: string): Promise<{ ok: boolean; name?: string; error?: string }>;
+  /** M5-03：是否由技能中心接管技能加载（关掉 = 回到 pi 自己发现） */
+  setSkillsManaged(managed: boolean): Promise<{ ok: boolean; error?: string; paths?: string[]; names?: string[]; restarted?: boolean }>;
   signalReady(): void;
   exportAudit(): Promise<string | null>;
   onApprovalResolved(cb: (info: { requestId: string; scope: ApprovalScope }) => void): () => void;

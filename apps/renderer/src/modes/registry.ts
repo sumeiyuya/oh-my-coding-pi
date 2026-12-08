@@ -52,7 +52,7 @@ export const MODE_UI: Record<ModeId, ModeUi> = {
     en: "Lab",
     defaultTheme: "quiet",
     icon: "flask",
-    dockTabs: ["files", "data", "literature", "notebook", "artifacts", "run"],
+    dockTabs: ["files", "data", "literature", "notebook", "artifacts", "run", "skills"],
     chips: [
       { id: "py", label: "py" },
       { id: "r", label: "R" },
@@ -70,7 +70,7 @@ export const MODE_UI: Record<ModeId, ModeUi> = {
     defaultTheme: "cockpit",
     icon: "terminal",
     // 终端/变更面板在 M2 加入；先用 run 承接运行状态
-    dockTabs: ["files", "changes", "terminal", "run", "artifacts", "notebook"],
+    dockTabs: ["files", "changes", "terminal", "run", "artifacts", "notebook", "skills"],
     chips: [
       { id: "mention", label: "@文件" },
       { id: "terminal", label: "终端" },
@@ -86,7 +86,7 @@ export const MODE_UI: Record<ModeId, ModeUi> = {
     defaultTheme: "paper",
     icon: "doc",
     // 文档/任务面板在 M3 加入；先把产物与文件放前面
-    dockTabs: ["files", "docs", "tasks", "schedule", "data", "artifacts"],
+    dockTabs: ["files", "docs", "tasks", "schedule", "data", "artifacts", "skills"],
     chips: [
       { id: "doc", label: "文档" },
       { id: "sheet", label: "表格" },
@@ -102,7 +102,7 @@ export const MODE_UI: Record<ModeId, ModeUi> = {
     defaultTheme: "aurora",
     icon: "spark",
     // M4：素材 / 画布 / 草稿 / 快照 四个面板 + 产物与文件兜底
-    dockTabs: ["assets", "canvas", "drafts", "snapshots", "artifacts", "files"],
+    dockTabs: ["assets", "canvas", "drafts", "snapshots", "artifacts", "files", "skills"],
     chips: [
       { id: "image", label: "图片", action: "image" },
       { id: "canvas", label: "画布", action: "canvas" },

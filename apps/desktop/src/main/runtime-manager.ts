@@ -84,6 +84,11 @@ export class RuntimeManager {
     return this.activeId ? this.runtimes.get(this.activeId) ?? null : null;
   }
 
+  /** 全部 runtime 对象（技能路径同步这种“对所有槽生效”的事要用它） */
+  all(): SessionRuntime[] {
+    return [...this.runtimes.values()];
+  }
+
   list(): RuntimeInfo[] {
     return [...this.runtimes.values()].map((runtime) => ({
       id: runtime.id,

@@ -310,8 +310,20 @@ contextBridge.exposeInMainWorld("api", {
   readSkill: (name: string): Promise<string | null> => ipcRenderer.invoke("skills:read", name),
   setSkillEnabled: (name: string, enabled: boolean): Promise<boolean> =>
     ipcRenderer.invoke("skills:set-enabled", name, enabled),
-  createSkill: (slug: string, description: string): Promise<string | null> =>
-    ipcRenderer.invoke("skills:create", slug, description),
+  createSkill: (slug: string, description: string, modes?: string[]): Promise<string | null> =>
+    ipcRenderer.invoke("skills:create", slug, description, modes),
+  saveSkill: (input: unknown): Promise<unknown> => ipcRenderer.invoke("skills:save", input),
+  saveBuiltinAsProject: (id: string, name?: string): Promise<unknown> =>
+    ipcRenderer.invoke("skills:save-as-project", id, name),
+  previewSkillImport: (dir: string): Promise<unknown> =>
+    ipcRenderer.invoke("skills:preview-import", dir),
+  importSkill: (dir: string): Promise<unknown> => ipcRenderer.invoke("skills:import", dir),
+  exportSkill: (id: string, targetDir: string): Promise<unknown> =>
+    ipcRenderer.invoke("skills:export", id, targetDir),
+  skillsForMode: (mode: string): Promise<unknown> => ipcRenderer.invoke("skills:for-mode", mode),
+  applySkillsMode: (mode: string): Promise<unknown> => ipcRenderer.invoke("skills:apply-mode", mode),
+  setSkillsManaged: (managed: boolean): Promise<unknown> =>
+    ipcRenderer.invoke("skills:set-managed", managed),
   exportAudit: (): Promise<string | null> => ipcRenderer.invoke("audit:export"),
   loadNotebook: (): Promise<NotebookCell[]> => ipcRenderer.invoke("notebook:load"),
   saveNotebook: (cells: NotebookCell[]): Promise<boolean> =>

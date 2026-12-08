@@ -27,6 +27,7 @@ export const DOCK_PANEL_DEFS: Record<string, DockPanelDef> = {
   assets: { id: "assets", label: "素材", hint: "figures/ 与 results/ 下的图片（M4）" },
   drafts: { id: "drafts", label: "草稿", hint: "变体与并排 diff，采用后落到 results/drafts/（M4）" },
   snapshots: { id: "snapshots", label: "快照", hint: "工作区文件快照；恢复只写新目录（M4）" },
+  skills: { id: "skills", label: "技能", hint: "技能中心：来源、启停、编辑、导入导出（M5）" },
 };
 
 /** M0-07 的默认页签顺序；M0-07 之后由模式 registry 决定子集。 */

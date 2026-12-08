@@ -22,6 +22,8 @@ export class PiSupervisor extends EventEmitter {
   private model: string;
   private extraEnv: Record<string, string> = {};
   private extensionPaths: string[] = [];
+  /** M5-05：受管技能目录；null = 不受管（pi 自己发现） */
+  private skillPaths: string[] | null = null;
   /** pi 的工作目录：必须是工作区，否则相对路径、AGENTS.md、.agents/skills 全部错位 */
   private cwd: string | null = null;
   /** 是否信任项目级资源（.pi/ 设置、项目扩展、.agents/skills） */
@@ -112,6 +114,21 @@ export class PiSupervisor extends EventEmitter {
     this.extensionPaths = paths.filter(Boolean);
   }
 
+  /**
+   * M5-05：按模式选出的技能目录。
+   *
+   * 传 null 表示不受管，pi 自己发现（M4 及以前的行为）；
+   * 传数组（可以是空数组）表示受管，启动时加 `--no-skills` 再逐个 `--skill` ——
+   * `--no-skills` 会关掉自动发现，正好挡住「用户目录里的技能绕过模式过滤」。
+   */
+  setSkillPaths(paths: string[] | null): void {
+    this.skillPaths = paths === null ? null : paths.filter(Boolean);
+  }
+
+  getSkillPaths(): string[] | null {
+    return this.skillPaths;
+  }
+
   get current(): ChildProcessWithoutNullStreams | null {
     return this.proc;
   }
@@ -140,6 +157,10 @@ export class PiSupervisor extends EventEmitter {
     if (this.sessionDir) args.push("--session-dir", this.sessionDir);
     if (this.sessionFile) args.push("--session", this.sessionFile);
     for (const ext of this.extensionPaths) args.push("--extension", ext);
+    if (this.skillPaths !== null) {
+      args.push("--no-skills");
+      for (const dir of this.skillPaths) args.push("--skill", dir);
+    }
     // RPC 模式不会弹信任对话框：显式表态，避免依赖本机全局 defaultProjectTrust
     args.push(this.trustProject ? "--approve" : "--no-approve");
 

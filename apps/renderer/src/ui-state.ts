@@ -35,6 +35,7 @@ export const CORE_DOCK_PANEL_IDS = [
   "assets",
   "drafts",
   "snapshots",
+  "skills",
 ] as const;
 
 export type DockPanelId = (typeof CORE_DOCK_PANEL_IDS)[number] | (string & {});
