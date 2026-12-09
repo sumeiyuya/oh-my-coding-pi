@@ -115,7 +115,6 @@ import {
   readSkillText,
   saveBuiltinAsProject,
   saveSkillText,
-  scanSkills as scanSkillEntries,
   setSkillEnabledFor,
   skillsForMode,
   type SkillContext,

@@ -56,3 +56,7 @@ apps/desktop/SHA256SUMS.txt
 results/reports/promo/
 
 results/reports/m7-acceptance*.json
+
+results/reports/m5-acceptance*.json
+
+results/reports/m6-acceptance*.json

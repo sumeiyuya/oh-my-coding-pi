@@ -186,7 +186,8 @@ export function handoffFileName(fromMode: string, toMode: string, date = new Dat
 
 /** 从文件名解析元信息（列表用，不必读全文）。 */
 export function parseHandoffName(file: string): { at: string; fromMode: string; toMode: string } | null {
-  const m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})-(research|developer|office|creative)-to-(research|developer|office|creative)\.md$/.exec(
+  // 末尾的 `-2`/`-3` 是同一秒内重复接力的去重后缀
+  const m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})-(research|developer|office|creative)-to-(research|developer|office|creative)(?:-\d+)?\.md$/.exec(
     file,
   );
   if (!m) return null;

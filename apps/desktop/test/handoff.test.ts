@@ -110,3 +110,18 @@ test("多次接力各自保留，不覆盖", () => {
   assert.ok(list.length >= 1);
   assert.match(readFileSync(join(root, ".omcp", "handoffs", list[0]!.file), "utf8"), /另一件事|通量表/);
 });
+
+test("同一秒同方向两次接力不覆盖，文件名加后缀", () => {
+  const root = ws();
+  const one = normalizeHandoff(base);
+  if (!one.ok) throw new Error("fixture 不合法");
+  const a = createHandoffFile(root, one.value);
+  const b = createHandoffFile(root, one.value);
+  assert.equal(a.ok, true);
+  assert.equal(b.ok, true);
+  if (a.ok && b.ok) {
+    assert.notEqual(a.path, b.path);
+    assert.match(b.path, /-2\.md$/);
+  }
+  assert.equal(listHandoffs(root).length, 2);
+});

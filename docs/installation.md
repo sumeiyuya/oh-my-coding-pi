@@ -23,7 +23,7 @@
 
 ## 2. 安装
 
-1. 拿到 `oh my coding pi Setup 0.6.5.exe`。
+1. 拿到 `oh my coding pi Setup 0.8.8.exe`。
 2. 双击运行。安装器为 **当前用户安装**，不需要管理员权限。
 3. 默认安装到：
 
@@ -36,9 +36,9 @@
 静默安装（部署/测试）：
 
 ```powershell
-Start-Process "oh my coding pi Setup 0.6.5.exe" -ArgumentList "/S" -Wait
+Start-Process "oh my coding pi Setup 0.8.8.exe" -ArgumentList "/S" -Wait
 # 指定目录（/D 必须放最后，且不能加引号）
-Start-Process "oh my coding pi Setup 0.6.5.exe" -ArgumentList '/S', '/D=C:\Tools\oh my coding pi' -Wait
+Start-Process "oh my coding pi Setup 0.8.8.exe" -ArgumentList '/S', '/D=C:\Tools\oh my coding pi' -Wait
 ```
 
 卸载时若安装目录被其它程序占用（编辑器/索引服务），卸载器会重试并登记
@@ -168,7 +168,7 @@ powershell -ExecutionPolicy Bypass -File scripts/build-installer.ps1
 powershell -ExecutionPolicy Bypass -File scripts/build-installer.ps1 -Sign
 
 # 只给已有安装包签名
-powershell -ExecutionPolicy Bypass -File scripts/sign.ps1 -File "D:uild-output\omcp\oh my coding pi Setup 0.6.0.exe"
+powershell -ExecutionPolicy Bypass -File scripts/sign.ps1 -File "D:uild-output\omcp\oh my coding pi Setup 0.8.8.exe"
 
 # 本机信任自签名证书（会让签名显示为已验证；只影响当前用户）
 powershell -ExecutionPolicy Bypass -File scripts/sign.ps1 -File <exe> -TrustLocal

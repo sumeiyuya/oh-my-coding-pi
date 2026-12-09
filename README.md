@@ -202,6 +202,8 @@ powershell -File scripts/ci.ps1
 node scripts/m4-acceptance.mjs
 node scripts/m4-acceptance-electron.mjs
 node scripts/m5-acceptance.mjs
+node scripts/m6-acceptance.mjs
+node scripts/m7-acceptance.mjs
 ```
 
 打包（Windows 安装包）：
@@ -223,7 +225,8 @@ powershell -ExecutionPolicy Bypass -File scripts/build-installer.ps1 -Sign
 | 技能中心 | [`docs/skills.md`](docs/skills.md) |
 | 权限、审批、审计 | [`docs/permissions.md`](docs/permissions.md) · [`docs/p3-bypass-drill.md`](docs/p3-bypass-drill.md) |
 | 内核（Python / R） | [`docs/r-kernel.md`](docs/r-kernel.md) |
-| 验收记录 | [`docs/m4-acceptance.md`](docs/m4-acceptance.md) · [`docs/m5-acceptance.md`](docs/m5-acceptance.md) |
+| 验收记录 | [`docs/m4-acceptance.md`](docs/m4-acceptance.md) · [`docs/m5-acceptance.md`](docs/m5-acceptance.md) · [`docs/m6-acceptance.md`](docs/m6-acceptance.md) · [`docs/m7-acceptance.md`](docs/m7-acceptance.md) |
+| 里程碑计划 | [`docs/m4-plan.md`](docs/m4-plan.md) · [`docs/m5-plan.md`](docs/m5-plan.md) · [`docs/m6-plan.md`](docs/m6-plan.md) · [`docs/m7-plan.md`](docs/m7-plan.md) |
 | 已知限制 | [`docs/known-limits.md`](docs/known-limits.md) |
 | 决策记录 | [`docs/decisions.md`](docs/decisions.md) |
 | 第三方与许可 | [`docs/third-party.md`](docs/third-party.md) |

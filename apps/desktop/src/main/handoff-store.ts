@@ -23,7 +23,10 @@ export function createHandoffFile(
 ): { ok: true; path: string; markdown: string; prompt: string } | { ok: false; error: string } {
   const dir = handoffsDir(workspaceRoot);
   const { markdown, prompt } = renderHandoff(value);
-  const name = handoffFileName(value.fromMode, value.toMode);
+  // 同一秒内同方向再来一次：加 -2 / -3 后缀，绝不覆盖上一份
+  const base = handoffFileName(value.fromMode, value.toMode).replace(/\.md$/, "");
+  let name = `${base}.md`;
+  for (let i = 2; existsSync(join(dir, name)) && i < 100; i += 1) name = `${base}-${i}.md`;
   const abs = join(dir, name);
   try {
     mkdirSync(dir, { recursive: true });

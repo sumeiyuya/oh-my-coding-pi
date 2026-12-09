@@ -6454,7 +6454,7 @@ body.sash-dragging {
   height: 9px;
   background: var(--accent);
   border: 1px solid #fff;
-  border-radius: 2px;
+  border-radius: var(--r-sm);
   cursor: nwse-resize;
 }
 .canvas-missing {
@@ -7379,7 +7379,7 @@ body.sash-dragging {
   flex-direction: column;
   background: var(--panel, var(--bg));
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   box-shadow: 0 18px 60px rgba(0, 0, 0, 0.45);
   overflow: hidden;
 }
@@ -7423,7 +7423,7 @@ body.sash-dragging {
   width: 100%;
   box-sizing: border-box;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -7438,7 +7438,7 @@ body.sash-dragging {
   max-height: 220px;
   overflow: auto;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   padding: 6px;
 }
 .handoff-artifact {
@@ -7446,7 +7446,7 @@ body.sash-dragging {
   align-items: center;
   gap: 8px;
   padding: 3px 5px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   font-size: 11px;
   color: var(--text);
   cursor: pointer;
