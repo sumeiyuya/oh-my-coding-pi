@@ -130,7 +130,7 @@ export function nextSteps(toMode: string, mix: ArtifactMix): string[] {
 
   const extra: Record<string, string[]> = {};
   if (toMode === "developer") {
-    if (mix.tables > 0) extra.developer = ["先读历表头与列名，确认单位与缺失口径，再决定脚本的输入约定。", "脚本跑通后用同一份输入重算，与已有表逐列比对；不一致先说明差异。"];
+    if (mix.tables > 0) extra.developer = ["先读表头与列名，确认单位与缺失口径，再决定脚本的输入约定。", "脚本跑通后用同一份输入重算，与已有表逐列比对；不一致先说明差异。"];
     else if (mix.figures > 0) extra.developer = ["脚本必须能重建这些图；图里的统计量从脚本里算，不要手改数字。"];
   } else if (toMode === "office") {
     if (mix.figures > 0) extra.office = ["图直接引用已有路径，不重新生成；图注沿用原来的 n 与误差棒口径。"];
@@ -182,7 +182,7 @@ export function renderHandoff(value: NormalizedHandoff): { markdown: string; pro
   if (statsLine) lines.push("## 上一会话的统计摘要", "", statsLine, "");
 
   lines.push("## 下一步（建议）", "");
-  for (const step of next) lines.push(`1. ${step}`);
+  next.forEach((step, i) => lines.push(`${i + 1}. ${step}`));
   lines.push("");
 
   lines.push("## 约束", "");
