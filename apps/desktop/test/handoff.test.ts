@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { handoffFileName, normalizeHandoff, parseHandoffName, renderHandoff } from "../src/main/handoff.ts";
+import { handoffFileName, nextSteps, normalizeHandoff, parseHandoffName, renderHandoff, summarizeArtifacts } from "../src/main/handoff.ts";
 import { createHandoffFile, listHandoffs, readHandoffFile } from "../src/main/handoff-store.ts";
 
 /** M7-01/02：接力包的校验、渲染与落盘。 */
@@ -124,4 +124,45 @@ test("同一秒同方向两次接力不覆盖，文件名加后缀", () => {
     assert.match(b.path, /-2\.md$/);
   }
   assert.equal(listHandoffs(root).length, 2);
+});
+
+test("下一步按产物类型裁剪：只有表时提表头，只有图时提重建图", () => {
+  const rows = nextSteps("developer", { tables: 1, figures: 0, documents: 0, other: 0 }).join("\n");
+  const figs = nextSteps("developer", { tables: 0, figures: 1, documents: 0, other: 0 }).join("\n");
+  assert.match(rows, /表头|列名/);
+  assert.match(figs, /重建这些图/);
+  assert.doesNotMatch(figs, /表头/);
+});
+
+test("办公方向：有图就引用路径，只有表就做三线表", () => {
+  assert.match(nextSteps("office", { tables: 0, figures: 2, documents: 0, other: 0 }).join("\n"), /引用已有路径/);
+  assert.match(nextSteps("office", { tables: 2, figures: 0, documents: 0, other: 0 }).join("\n"), /三线表/);
+});
+
+test("没有产物时只给基础步骤，且不超过 3 条", () => {
+  for (const mode of ["research", "developer", "office", "creative"]) {
+    const steps = nextSteps(mode, { tables: 0, figures: 0, documents: 0, other: 0 });
+    assert.equal(steps.length, 1, `${mode} 应只有基础步骤`);
+  }
+  const many = nextSteps("research", { tables: 3, figures: 3, documents: 1, other: 0 });
+  assert.ok(many.length <= 3);
+});
+
+test("summarizeArtifacts 按类型计数", () => {
+  const mix = summarizeArtifacts([
+    { path: "a.csv", kind: "table" },
+    { path: "b.png", kind: "figure" },
+    { path: "c.md", kind: "document" },
+    { path: "d.bin", kind: "other" },
+  ]);
+  assert.deepEqual(mix, { tables: 1, figures: 1, documents: 1, other: 1 });
+});
+
+test("包与首条消息里的下一步一致", () => {
+  const res = normalizeHandoff({ ...base, artifacts: [{ path: "results/tables/ch4_flux.csv", kind: "table" }] });
+  assert.equal(res.ok, true);
+  if (!res.ok) return;
+  const { markdown, prompt } = renderHandoff(res.value);
+  assert.match(markdown, /表头|列名/);
+  assert.match(prompt, /表头|列名/);
 });

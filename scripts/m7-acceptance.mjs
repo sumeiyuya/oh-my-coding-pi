@@ -53,7 +53,7 @@ const guidance = {
   developer: ["可重跑脚本", "analysis/scripts/"],
   office: ["报告", "results/reports/"],
   creative: ["拼版", "figures/"],
-  research: ["统计口径", "results/tables/"],
+  research: ["核对产物的口径", "results/tables/"],
 };
 for (const [target, needles] of Object.entries(guidance)) {
   const res = normalizeHandoff({ ...base, toMode: target === "research" ? "research" : target, fromMode: target === "research" ? "developer" : "research" });
@@ -69,6 +69,23 @@ for (const [target, needles] of Object.entries(guidance)) {
     needles.join(" + "),
   );
 }
+
+/* ---------------- G7-1b 指引随产物类型变化 ---------------- */
+const onlyTable = renderHandoff(
+  normalizeHandoff({ ...base, toMode: "developer", artifacts: [{ path: "results/tables/ch4_flux.csv", kind: "table" }] }).value,
+).markdown;
+const onlyFigure = renderHandoff(
+  normalizeHandoff({ ...base, toMode: "developer", artifacts: [{ path: "figures/fig4.png", kind: "figure" }] }).value,
+).markdown;
+check("G7-1b", "开发方向：有表提表头、有图提重建", /表头|列名/.test(onlyTable) && /重建这些图/.test(onlyFigure), "");
+
+const officeFig = renderHandoff(
+  normalizeHandoff({ ...base, toMode: "office", artifacts: [{ path: "figures/fig4.png", kind: "figure" }] }).value,
+).markdown;
+const officeTable = renderHandoff(
+  normalizeHandoff({ ...base, toMode: "office", artifacts: [{ path: "results/tables/ch4_flux.csv", kind: "table" }] }).value,
+).markdown;
+check("G7-1c", "办公方向：图引用路径、表做三线表", /引用已有路径/.test(officeFig) && /三线表/.test(officeTable), "");
 
 /* ---------------- G7-2 包内容：路径 + 复现 + 统计 + 约束 ---------------- */
 const norm = normalizeHandoff(base);

@@ -95,25 +95,58 @@ export function normalizeHandoff(input: HandoffInput): { ok: true; value: Normal
   };
 }
 
-/** 每个目标模式给一句具体的第一步，避免「接力过去之后愣住」。 */
-const NEXT_STEP: Record<string, string[]> = {
-  developer: [
-    "把这次分析封成可重跑脚本，放 `analysis/scripts/`，参数与路径写在文件顶部。",
-    "脚本跑通后用同一份输入重算一次，与上面产物比对；不一致先说明差异。",
-  ],
-  office: [
-    "把上面的结论写成报告（`results/reports/`），图直接引用已有路径，不重新生成。",
-    "需要对外发送时只生成草稿（文档卡 / `.eml`），不要发送。",
-  ],
-  creative: [
-    "按目标尺寸把这些图表重新拼版（画布），导出 PNG / PDF 到 `figures/`。",
-    "配色沿用项目色系；图注中英双语，n 与误差棒口径写清楚。",
-  ],
-  research: [
-    "先核对产物与统计口径（n、误差、校正方式），缺什么先问。",
-    "在该基础上继续分析，新产物放 `results/tables/` 或 `figures/`。",
-  ],
-};
+export interface ArtifactMix {
+  tables: number;
+  figures: number;
+  documents: number;
+  other: number;
+}
+
+/** 按类型数一遍，后面的「下一步」据此裁剪。 */
+export function summarizeArtifacts(artifacts: HandoffArtifact[]): ArtifactMix {
+  const mix: ArtifactMix = { tables: 0, figures: 0, documents: 0, other: 0 };
+  for (const a of artifacts) {
+    if (a.kind === "table") mix.tables += 1;
+    else if (a.kind === "figure") mix.figures += 1;
+    else if (a.kind === "document") mix.documents += 1;
+    else mix.other += 1;
+  }
+  return mix;
+}
+
+/**
+ * 每个目标模式的基础步骤 + 按产物类型追加的步骤。
+ *
+ * 只给**能立刻做**的 2–3 条：说「读表头」比说「继续分析」有用，
+ * 说「图直接引用路径」比说「注意图片」有用。没有对应类型的产物就不提。
+ */
+export function nextSteps(toMode: string, mix: ArtifactMix): string[] {
+  const base: Record<string, string[]> = {
+    developer: ["把这次分析封成可重跑脚本，放 `analysis/scripts/`，参数与路径写在文件顶部。"],
+    office: ["把结论写成报告（`results/reports/`），需要对外发送时只生成草稿。"],
+    creative: ["按目标尺寸把图表重新拼版（画布），导出 PNG / PDF 到 `figures/`。"],
+    research: ["先核对产物的口径（n、单位、缺失、校正方式），缺什么先问。"],
+  };
+
+  const extra: Record<string, string[]> = {};
+  if (toMode === "developer") {
+    if (mix.tables > 0) extra.developer = ["先读历表头与列名，确认单位与缺失口径，再决定脚本的输入约定。", "脚本跑通后用同一份输入重算，与已有表逐列比对；不一致先说明差异。"];
+    else if (mix.figures > 0) extra.developer = ["脚本必须能重建这些图；图里的统计量从脚本里算，不要手改数字。"];
+  } else if (toMode === "office") {
+    if (mix.figures > 0) extra.office = ["图直接引用已有路径，不重新生成；图注沿用原来的 n 与误差棒口径。"];
+    else if (mix.tables > 0) extra.office = ["表改成三线表，单位写进表注，小数位统一。"];
+    else if (mix.documents > 0) extra.office = ["先合并已有文档里的结论，冲突处标出来问，不要自己选一个。"];
+  } else if (toMode === "creative") {
+    if (mix.figures > 0) extra.creative = ["面板对齐、留白分级；配色沿用项目色系，不重新配一套。"];
+    else if (mix.tables > 0) extra.creative = ["表先转成图（或图 + 表混排），不要直接把整张表贴进画布。"];
+  } else if (toMode === "research") {
+    if (mix.tables > 0) extra.research = ["逐列核对：单位、缺失、异常值处理是否与原始数据一致。"];
+    if (mix.figures > 0) extra.research = [...(extra.research ?? []), "核对图注里的 n、误差棒类型与显著性标记，和统计输出对得上吗。"];
+  }
+
+  const steps = [...(base[toMode] ?? []), ...(extra[toMode] ?? [])];
+  return steps.slice(0, 3);
+}
 
 export function handoffStatsLine(stats: HandoffInput["stats"]): string | null {
   if (!stats) return null;
@@ -129,7 +162,7 @@ export function handoffStatsLine(stats: HandoffInput["stats"]): string | null {
 export function renderHandoff(value: NormalizedHandoff): { markdown: string; prompt: string } {
   const title = `接力：${modeName(value.fromMode)} → ${modeName(value.toMode)}`;
   const statsLine = handoffStatsLine(value.stats);
-  const next = NEXT_STEP[value.toMode] ?? [];
+  const next = nextSteps(value.toMode, summarizeArtifacts(value.artifacts));
 
   const lines: string[] = [`# ${title}`, ""];
   lines.push(`- 时间：${new Date().toISOString()}`);
