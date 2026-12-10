@@ -1719,6 +1719,17 @@ function statsTimeout(runtimeId: string): number {
   return piReady ? 30_000 : 3_000;
 }
 
+/**
+ * 启动期判断：进程起来了但还没响应（扩展加载 / 首次编译）。
+ *
+ * 这期间界面会例行拉 messages/state/stats/tree/models；如果照常发 RPC，
+ * 每条都会等 3 秒再超时，日志里就是一片 `timeout waiting for …`。
+ * 直接返回空结果，等 `pi:ready` 后渲染层会自己再拉一次（`refreshSession` + `refreshModels`）。
+ */
+function piStarting(): boolean {
+  return !piReady && defaultRuntime.isRunning;
+}
+
 async function getStatsFor(
   runtimeId: string,
   force = false,
@@ -3882,6 +3893,7 @@ ipcMain.handle("workspace:open", async (_event, root: string) => {
 });
 
 ipcMain.handle("pi:tree", async () => {
+  if (piStarting()) return { tree: [], leafId: null } satisfies SessionTreeResult;
   const res = await rpc.request({ type: "get_tree" }, piReady ? 30_000 : 3_000);
   return res.data as SessionTreeResult;
 });
@@ -3964,6 +3976,7 @@ ipcMain.handle("shell:open-external", async (_event, url: string) => {
 });
 
 ipcMain.handle("pi:models", async () => {
+  if (piStarting()) return [];
   const res = await rpc.request({ type: "get_available_models" }, piReady ? 30_000 : 3_000);
   const data = res.data as { models?: ModelInfo[] } | undefined;
   return data?.models ?? [];
@@ -4298,12 +4311,22 @@ ipcMain.handle(
 );
 
 ipcMain.handle("pi:messages", async () => {
+  if (piStarting()) return [];
   const res = await rpc.request({ type: "get_messages" }, piReady ? 30_000 : 3_000);
   const data = res.data as { messages?: AgentMessage[] } | undefined;
   return data?.messages ?? [];
 });
 
 ipcMain.handle("pi:state", async () => {
+  if (piStarting()) {
+    return {
+      sessionId: "",
+      sessionFile: currentSessionFile ?? "",
+      messageCount: 0,
+      isStreaming: false,
+      model: null,
+    } satisfies SessionState;
+  }
   const res = await rpc.request({ type: "get_state" }, piReady ? 30_000 : 3_000);
   const state = res.data as SessionState;
   const file = normalizeSessionFile(state?.sessionFile);
@@ -4323,6 +4346,7 @@ ipcMain.handle("pi:state", async () => {
 const PI_COMPACT_RESERVE = 16384;
 
 ipcMain.handle("pi:stats", async () => {
+  if (piStarting()) return null;
   // 走共享缓存/单飞：回合末 footer、预算、上下文仪表不再各自扫一遍账本
   const data = await getStats();
   const usage = data?.contextUsage;
