@@ -4487,6 +4487,35 @@ let activeMode: ModeId = readActiveMode();
 /** 上一次真正应用过的技能目录；用来判断「要不要重启」 */
 let appliedSkillPaths: string[] = [];
 
+/**
+ * 技能/模式变化后的 pi 重启合并（0.8.9）。
+ *
+ * 连续保存三条技能会连着触发三次 applySkills；每次都立刻重启 pi 会把对话打断三次。
+ * 这里改成「安静 900 ms 后再重启」，期间的多次变化合并成一次。
+ */
+let skillsRestartTimer: NodeJS.Timeout | null = null;
+let skillsRestartPending = false;
+
+async function restartPiForSkills(): Promise<void> {
+  skillsRestartTimer = null;
+  if (!skillsRestartPending) return;
+  skillsRestartPending = false;
+  // pi 本来就没在跑（用户停掉 / 崩溃后没恢复）：只把路径存好，等下次启动
+  if (!defaultRuntime.isRunning) return;
+  // 正在流式回复：不打断，下次启动自然生效
+  const stateRes = await defaultRuntime.rpc.request({ type: "get_state" }).catch(() => null);
+  if ((stateRes?.data as SessionState | undefined)?.isStreaming) return;
+  defaultRuntime.stop();
+  setTimeout(() => defaultRuntime.start(), 300);
+}
+
+function scheduleSkillsRestart(): void {
+  skillsRestartPending = true;
+  if (skillsRestartTimer) clearTimeout(skillsRestartTimer);
+  skillsRestartTimer = setTimeout(() => void restartPiForSkills(), 900);
+  skillsRestartTimer.unref?.();
+}
+
 /** 技能集变了才重启 pi；正在流式回复时不动它，等下次启动生效。 */
 async function applySkills(restartIfChanged: boolean): Promise<{ paths: string[]; names: string[]; restarted: boolean; deferred?: boolean }> {
   const state = loadSkillState(app.getPath("userData"));
@@ -4510,14 +4539,9 @@ async function applySkills(restartIfChanged: boolean): Promise<{ paths: string[]
   appliedSkillPaths = selected.paths;
   if (!managed || !restartIfChanged || !changed) return { ...selected, restarted: false };
 
-  // 正在跑就不打断：技能索引下次启动才更新
-  const stateRes = await defaultRuntime.rpc.request({ type: "get_state" }).catch(() => null);
-  if ((stateRes?.data as SessionState | undefined)?.isStreaming) {
-    return { ...selected, restarted: false, deferred: true };
-  }
-  defaultRuntime.stop();
-  setTimeout(() => defaultRuntime.start(), 300);
-  return { ...selected, restarted: true };
+  // 合并 900 ms 内的多次变化；真正重启前再确认一次是否在流式回复
+  scheduleSkillsRestart();
+  return { ...selected, restarted: false, deferred: true };
 }
 
 ipcMain.handle("skills:list", () => listSkills(skillContext()));
