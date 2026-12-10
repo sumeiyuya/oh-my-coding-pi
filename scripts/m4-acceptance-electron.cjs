@@ -4,7 +4,7 @@
  * argv[2] = 编译产物目录（asset-service.js / canvas-export.js）
  * argv[3] = 仓库根（用来落 results/reports/m4-acceptance-electron.json）
  */
-const { app } = require("electron");
+const { app, nativeImage } = require("electron");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -148,6 +148,41 @@ app.whenReady()
     const boxOk = box && Math.abs(Number(box[1]) - expectPt[0]) < 1 && Math.abs(Number(box[2]) - expectPt[1]) < 1;
     check("G4-3b", "PDF 页面尺寸与画布一致（pt = px × 0.75）", Boolean(boxOk), box ? `${box[1]}×${box[2]} pt` : "没读到 MediaBox");
     check("G4-3c", "PDF 内嵌中文字体", /YaHei|Microsoft YaHei/i.test(text), `${(pdf.length / 1024).toFixed(1)} KB`);
+
+    /* G4-3d：纵向内容完整——顶部红、底部蓝，采样像素确认没被裁切或拉伸 */
+    write("figures/red.png", makePng(600, 400, [220, 20, 20]));
+    write("figures/blue.png", makePng(600, 400, [20, 40, 220]));
+    const probeDoc = {
+      version: 1,
+      slug: "probe",
+      title: "probe",
+      page: { width: 600, height: 1000, background: "#ffffff" },
+      layers: [
+        { id: "red", kind: "image", path: "figures/red.png", x: 0, y: 0, width: 600, height: 400 },
+        { id: "blue", kind: "image", path: "figures/blue.png", x: 0, y: 600, width: 600, height: 400 },
+      ],
+      updatedAt: new Date().toISOString(),
+    };
+    const probeImages = new Map();
+    for (const rel of ["figures/red.png", "figures/blue.png"]) {
+      const data = assetData(fixture, rel);
+      if (data.dataUrl) probeImages.set(rel, data.dataUrl);
+    }
+    const probePng = await canvasToPng(probeDoc, probeImages);
+    const probeImg = nativeImage.createFromBuffer(probePng.buffer);
+    const bitmap = probeImg.toBitmap(); // BGRA
+    const at = (x, y) => {
+      const i = (y * probeDoc.page.width + x) * 4;
+      return { b: bitmap[i], g: bitmap[i + 1], r: bitmap[i + 2] };
+    };
+    const top = at(300, 20);
+    const bottom = at(300, 980);
+    check(
+      "G4-3d",
+      "纵向内容未被裁切/拉伸（顶部红、底部蓝）",
+      probePng.scaled === false && top.r > 150 && top.b < 80 && bottom.b > 150 && bottom.r < 80,
+      `top=rgb(${top.r},${top.g},${top.b}) bottom=rgb(${bottom.r},${bottom.g},${bottom.b})`,
+    );
 
     const written = path.join(fixture, "out.png");
     fs.writeFileSync(written, png.buffer);

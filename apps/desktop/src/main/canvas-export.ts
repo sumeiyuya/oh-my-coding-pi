@@ -95,22 +95,27 @@ export function canvasHtml(doc: CanvasDoc, images: Map<string, string>, forExpor
  */
 let exportWindow: BrowserWindow | null = null;
 
+/** 同一个窗口复用（见下方注释：反复建 offscreen 窗口会 ERR_FAILED）。 */
 function hiddenWindow(width: number, height: number): BrowserWindow {
-  if (exportWindow && !exportWindow.isDestroyed()) {
-    exportWindow.setContentSize(width, height);
-    return exportWindow;
+  /*
+   * 先建小窗、再 setContentSize 到目标尺寸——**不能直接按目标尺寸构造**：
+   * 实测构造时传 1600 DIP 高会被工作区（1019 DIP）钳住，于是截图少了 581 px，
+   * 旧代码再把它拉伸回 1600，图就被竖向拉长。setContentSize 不受这个限制。
+   */
+  if (!exportWindow || exportWindow.isDestroyed()) {
+    exportWindow = new BrowserWindow({
+      show: false,
+      width: 200,
+      height: 200,
+      useContentSize: true,
+      frame: false,
+      webPreferences: { javascript: false, offscreen: true, sandbox: true },
+    });
+    exportWindow.on("closed", () => {
+      exportWindow = null;
+    });
   }
-  exportWindow = new BrowserWindow({
-    show: false,
-    width,
-    height,
-    useContentSize: true,
-    frame: false,
-    webPreferences: { javascript: false, offscreen: true, sandbox: true, zoomFactor: 1 },
-  });
-  exportWindow.on("closed", () => {
-    exportWindow = null;
-  });
+  exportWindow.setContentSize(Math.max(1, Math.round(width)), Math.max(1, Math.round(height)));
   return exportWindow;
 }
 
@@ -153,11 +158,22 @@ export async function canvasToPng(
   const win = hiddenWindow(doc.page.width, doc.page.height);
   try {
     await loadHtml(win, canvasHtml(doc, images));
-    const shot = await win.webContents.capturePage();
+    // 按声明的矩形截：整窗截图会多出 1 px（窗口边框取整），直接给 rect 则精确
+    const shot = await win.webContents.capturePage({
+      x: 0,
+      y: 0,
+      width: doc.page.width,
+      height: doc.page.height,
+    });
+    if (process.env.OMCP_DEBUG_EXPORT === "1") {
+      const sz = shot.getSize();
+      console.log(`[canvas] page=${doc.page.width}x${doc.page.height} capture=${sz.width}x${sz.height}`);
+    }
     let img = shot;
     let scaled = false;
     const size = img.getSize();
     if (size.width !== doc.page.width || size.height !== doc.page.height) {
+      // 兜底：缩放因子没按预期生效时宁可重采样，也不要导出错尺寸
       img = img.resize({ width: doc.page.width, height: doc.page.height, quality: "best" });
       scaled = true;
     }
