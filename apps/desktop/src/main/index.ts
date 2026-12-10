@@ -1415,6 +1415,8 @@ async function ensureDefaultSlotForView(root: string): Promise<void> {
   defaultRuntime.setTrustProject(appSettings.trustProject);
   defaultRuntime.setSessionFile(currentSessionFile);
   slotPool.bindSession("default", currentSessionFile);
+  // 先按当前模式把技能集放好，再起 pi——省掉启动后的一次重启
+  applySkills(false);
   defaultRuntime.start();
 }
 
@@ -4460,7 +4462,28 @@ function skillContext(): SkillContext {
 }
 
 /** 当前模式（技能按模式加载；由界面在切换模式时下发） */
-let activeMode: ModeId = "research";
+/**
+ * 当前模式（M5 起技能/子代理按它加载）。
+ *
+ * 持久化到 userData/active-mode.json：**主进程要在启动 pi 之前就知道模式**，
+ * 否则会先按默认技能集起一次、再为「界面下发的模式」重启一次（0.8.8 及以前的老问题）。
+ */
+function activeModeFile(): string {
+  return join(app.getPath("userData"), "active-mode.json");
+}
+
+function readActiveMode(): ModeId {
+  try {
+    const raw = JSON.parse(readFileSync(activeModeFile(), "utf8")) as { mode?: unknown };
+    const mode = raw?.mode;
+    if (mode === "research" || mode === "developer" || mode === "office" || mode === "creative") return mode;
+  } catch {
+    // 没有文件或坏了：用默认
+  }
+  return "research";
+}
+
+let activeMode: ModeId = readActiveMode();
 /** 上一次真正应用过的技能目录；用来判断「要不要重启」 */
 let appliedSkillPaths: string[] = [];
 
@@ -4474,6 +4497,13 @@ async function applySkills(restartIfChanged: boolean): Promise<{ paths: string[]
   for (const rt of targets) {
     rt.setSkillPaths(managed ? selected.paths : null);
     rt.setEnv("OMCP_MODE", activeMode);
+  }
+
+  try {
+    mkdirSync(dirname(activeModeFile()), { recursive: true });
+    writeFileSync(activeModeFile(), JSON.stringify({ mode: activeMode, at: new Date().toISOString() }) + String.fromCharCode(10), "utf8");
+  } catch {
+    // 记不住模式只是下次启动要重启一次，不影响本次
   }
 
   const changed = JSON.stringify(selected.paths) !== JSON.stringify(appliedSkillPaths);
